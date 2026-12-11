@@ -3,7 +3,7 @@
 const V = '13.5.0', U = m => `https://www.gstatic.com/firebasejs/${V}/firebase-${m}.js`;
 try {
   const [{ initializeApp }, A, D] = await Promise.all([import(U('app')), import(U('auth')), import(U('database'))]);
-  const app = initializeApp(window.CBT_CONFIG.firebase);
+  const app = initializeApp(window.CBT_CONFIG.firebase, window.CBT_FB_APP || '[DEFAULT]');  // halaman siswa memakai nama app sendiri agar sesi login-nya terpisah dari guru
   const auth = A.getAuth(app), db = D.getDatabase(app);
   const r = p => D.ref(db, p);
   const userReady = new Promise(res => { const off = A.onAuthStateChanged(auth, u => { off(); res(u); }); });
