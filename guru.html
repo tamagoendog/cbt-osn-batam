@@ -130,7 +130,7 @@ $('#g-buka').onclick = async () => {
   $('#masuk').classList.add('hidden'); $('#app').classList.remove('hidden');
   $('#a-judul').textContent = BANK.judul; $('#a-sub').textContent = C.ujian.find(u=>u.id===EXID).judul + ' · ' + C.sekolah;
   VIEW = 'buka'; draw();
-  FB.on('cbt/buka/'+EXID, v => { OPENS = Object.values(v || {}); if (VIEW === 'buka' && !document.activeElement?.closest?.('#v-buka')) buka(); });
+  FB.on('cbt/buka/'+EXID, v => { OPENS = Object.values(v || {}); if (VIEW === 'buka') { const ae = document.activeElement, mengetik = ae && ae.closest && ae.closest('#v-buka') && /INPUT|SELECT/.test(ae.tagName); if (!mengetik) buka(); } });
   let pertama = true;
   FB.on('cbt/sesi/'+EXID, v => { const L = Object.entries(v || {}).map(([uid, r]) => ({uid, ...r}));
     JARAK = L.filter(r => r.selesai).map(keData); LIVE = L.filter(r => !r.selesai);
