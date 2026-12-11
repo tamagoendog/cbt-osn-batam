@@ -69,7 +69,7 @@ textarea{width:100%;min-height:120px;border:1px solid var(--line2);border-radius
     </div>
   </div>
   <div class="tabs noprint" id="tabs"></div>
-  <div id="v-buka"></div><div id="v-absen"></div><div id="v-impor"></div><div id="v-ringkas"></div><div id="v-peta"></div><div id="v-butir"></div><div id="v-siswa"></div>
+  <div id="v-buka"></div><div id="v-absen"></div><div id="v-impor"></div><div id="v-ringkas"></div><div id="v-peta"></div><div id="v-butir"></div><div id="v-maju"></div><div id="v-siswa"></div>
 </section>
 
 <script src="config.js"></script>
@@ -132,14 +132,14 @@ function hitung(p){
   const prof = pct.N >= 50 ? 4 : pct.P >= 50 ? 3 : pct.K >= 60 ? 2 : 1;
   const flags = [];
   for (const t of Object.keys(BANK.topik)) {
-    const qK = BANK.soal.find(q=>q.topik==t && q.level==='K'), qN = BANK.soal.find(q=>q.topik==t && q.level==='N');
-    if (qK && qN && per[qK.id]===0 && per[qN.id] >= BANK.bobot.N/2) flags.push(+t);
+    const qK = BANK.soal.filter(q=>q.topik==t && q.level==='K'), qN = BANK.soal.filter(q=>q.topik==t && q.level==='N');
+    if (qK.length && qK.every(q=>per[q.id]===0) && qN.some(q=>per[q.id] >= BANK.bobot.N/2)) flags.push(+t);
   }
-  const half = Math.ceil(Object.keys(BANK.topik).length/2);
-  const klaster = [0,0]; for (const [t,v] of Object.entries(topik)) klaster[+t <= half ? 0 : 1] += v;
+  const klaster = (BANK.klaster||[]).map(k => k.topik.reduce((a,t) => a + (topik[t]||0), 0));
   return { per, topik, lv, lvMax, pct, total, max, nilai100: Math.round(total/max*100), prof, flags, klaster };
 }
 const PROF = {1:'Fondasi belum ada', 2:'Paham istilah, belum bisa memakai', 3:'Bisa menghitung, goyah di B/S', 4:'Kandidat inti'};
+const KL = () => BANK.klaster || [], klMax = k => k.topik.reduce((a,t) => a + topMax(t), 0), totMax = () => Object.keys(BANK.topik).reduce((a,t) => a + topMax(t), 0);
 const topMax = t => BANK.soal.filter(q=>q.topik==t).reduce((a,q)=>a+BANK.bobot[q.level],0);
 function heat(v, max){ const r = v/max; return r >= .85 ? 'h4' : r >= .57 ? 'h3' : r >= .28 ? 'h2' : r > 0 ? 'h1' : 'h0'; }
 
@@ -168,12 +168,12 @@ function tambah(list){
   draw();
 }
 // ---------- tampilan ----------
-const TABS = [['buka','Buka ujian'],['absen','Absensi ujian'],['impor','Impor jawaban'],['ringkas','Ringkasan kelas'],['peta','Peta siswa × topik'],['butir','Analisis butir'],['siswa','Detail siswa']];
+const TABS = [['buka','Buka ujian'],['absen','Absensi ujian'],['impor','Impor jawaban'],['ringkas','Ringkasan kelas'],['peta','Peta siswa × topik'],['butir','Analisis butir'],['maju','Kemajuan pre → post'],['siswa','Detail siswa']];
 function draw(){
   $('#tabs').innerHTML = TABS.map(([k,v]) => `<button data-v="${k}" class="${VIEW===k?'on':''}">${v}${k==='siswa'&&SEL?': '+esc(SEL.nama):''}</button>`).join('');
   $('#tabs').querySelectorAll('button').forEach(b => b.onclick = () => { VIEW = b.dataset.v; draw(); });
   for (const [k] of TABS) $('#v-'+k).classList.toggle('hidden', VIEW !== k);
-  ({buka, absen, impor, ringkas, peta, butir, siswa})[VIEW]();
+  ({buka, absen, impor, ringkas, peta, butir, maju, siswa})[VIEW]();
 }
 function buka(){
   const L = OPEN().sort((a,b) => b.o - a.o), now = Date.now(), base = location.href.replace(/guru\.html.*$/, '');
@@ -241,7 +241,7 @@ function ringkas(){
   <div class="card"><h2>Rata-rata per topik</h2><table>` + T.map(t => { const v = rata(H.map(x=>x.topik[t])), m = topMax(t);
     return `<tr><td>${t}. ${esc(BANK.topik[t])}</td><td style="width:40%"><div class="bar"><i style="width:${v/m*100}%"></i></div></td><td><b>${v.toFixed(1)}</b>/${m}</td></tr>`; }).join('') + `</table></div>
   <div class="card"><h2>Sebaran profil</h2><table>` + [1,2,3,4].map(p => `<tr><td><span class="prof p${p}">P${p}</span></td><td>${PROF[p]}</td><td><b>${profCount[p-1]}</b></td></tr>`).join('') + `</table>
-    <h2 style="margin-top:18px">Klaster</h2><table><tr><td>Bioselmol (topik 1–5)</td><td><b>${rata(H.map(x=>x.klaster[0])).toFixed(1)}</b>/35</td></tr><tr><td>Genevo (topik 6–10)</td><td><b>${rata(H.map(x=>x.klaster[1])).toFixed(1)}</b>/35</td></tr></table>
+    ${KL().length ? '<h2 style="margin-top:18px">Klaster</h2><table>' + KL().map((k,i) => `<tr><td>${esc(k.nama)} (topik ${k.topik[0]}–${k.topik[k.topik.length-1]})</td><td><b>${rata(H.map(x=>x.klaster[i])).toFixed(1)}</b>/${klMax(k)}</td></tr>`).join('') + '</table>' : ''}
     <p class="muted" style="font-size:.85em">Topik dengan rata-rata terendah adalah kandidat tambahan waktu di deck.</p></div></div>`;
   $('#v-ringkas').innerHTML = h;
 }
@@ -249,20 +249,20 @@ function peta(){
   if (!DATA.length) return kosong('#v-peta');
   const T = Object.keys(BANK.topik);
   const val = (r, k) => k==='nama' ? r.p.nama.toLowerCase() : k==='kelas' ? r.p.kelas.toLowerCase() : k==='total' ? r.h.total : k==='prof' ? r.h.prof : k==='tab' ? (r.p.pelanggaran||0)
-    : k==='bio' ? r.h.klaster[0] : k==='gen' ? r.h.klaster[1] : k[0]==='T' ? r.h.topik[k.slice(1)] : r.h.pct[k];
+    : k.startsWith('kl') ? r.h.klaster[+k.slice(2)] : k[0]==='T' ? r.h.topik[k.slice(1)] : r.h.pct[k];
   let rows = DATA.map((p,i) => ({p, h:hitung(p), i}));
   rows.sort((a,b) => b.h.total - a.h.total).forEach((r,n) => r.rank = n+1);
   if (FIND) rows = rows.filter(r => (r.p.nama+' '+r.p.kelas).toLowerCase().includes(FIND));
   rows.sort((a,b) => { const x=val(a,SORT), y=val(b,SORT); return (x<y?-1:x>y?1:0)*DIR || a.rank-b.rank; });
   const th = (k, label, cls='', title='') => `<th data-s="${k}" class="${cls} ${SORT===k?'sorted':''}" title="${esc(title)}">${label}${SORT===k?(DIR<0?' ↓':' ↑'):''}</th>`;
   let h = `<div class="toolbar noprint"><input id="find" placeholder="Cari nama atau kelas…" value="${esc(FIND)}"><span class="muted" style="font-size:.85em">${rows.length} dari ${DATA.length} siswa · klik judul kolom untuk mengurutkan · klik baris untuk detail</span></div>
-  <p class="legendh muted" style="font-size:.85em">Skor topik 0–7: <span class="h0">0</span><span class="h1">1–1,5</span><span class="h2">2–3,5</span><span class="h3">4–5,5</span><span class="h4">6–7</span> · <span class="flag">!</span> bendera tebakan (dasar salah, B/S dapat poin)</p>
+  <p class="legendh muted" style="font-size:.85em">Skor topik (maks ${topMax(T[0])}), warna menurut persentase: <span class="h0">0</span><span class="h1">&lt;28%</span><span class="h2">28–56%</span><span class="h3">57–84%</span><span class="h4">≥85%</span> · <span class="flag">!</span> bendera tebakan (dasar salah, B/S dapat poin)</p>
   <div class="scroll" style="max-height:72vh"><table class="peta"><thead><tr><th class="n">#</th>` + th('nama','Nama','n') + th('kelas','Kelas') +
-    T.map(t => th('T'+t, 'T'+t, '', BANK.topik[t])).join('') + th('K','K%') + th('P','P%') + th('N','N%') + th('bio','Bio') + th('gen','Gen') + th('total','Total/70') + th('prof','Profil') + th('tab','Pindah tab') + `</tr></thead><tbody>`;
+    T.map(t => th('T'+t, 'T'+t, '', BANK.topik[t])).join('') + th('K','K%') + th('P','P%') + th('N','N%') + KL().map((k,i) => th('kl'+i, esc(k.nama.slice(0,3)), '', k.nama)).join('') + th('total','Total/'+totMax()) + th('prof','Profil') + th('tab','Pindah tab') + `</tr></thead><tbody>`;
   rows.forEach(r => { const {p, h:x} = r;
     h += `<tr data-i="${r.i}"><td class="n">${r.rank}</td><td class="n"><b>${esc(p.nama)}</b></td><td>${esc(p.kelas)}</td>` +
       T.map(t => `<td class="${heat(x.topik[t], topMax(t))}">${x.topik[t]}${x.flags.includes(+t)?'<span class="flag">!</span>':''}</td>`).join('') +
-      LV.map(l => `<td>${x.pct[l].toFixed(0)}</td>`).join('') + `<td>${x.klaster[0]}</td><td>${x.klaster[1]}</td><td><b>${x.total}</b> <span class="muted">(${x.nilai100})</span></td><td><span class="prof p${x.prof}" title="${PROF[x.prof]}">P${x.prof}</span></td><td${p.pelanggaran>2?' class="flag"':''}>${p.pelanggaran||0}</td></tr>`;
+      LV.map(l => `<td>${x.pct[l].toFixed(0)}</td>`).join('') + x.klaster.map(v => `<td>${v}</td>`).join('') + `<td><b>${x.total}</b> <span class="muted">(${x.nilai100})</span></td><td><span class="prof p${x.prof}" title="${PROF[x.prof]}">P${x.prof}</span></td><td${p.pelanggaran>2?' class="flag"':''}>${p.pelanggaran||0}</td></tr>`;
   });
   $('#v-peta').innerHTML = h + '</tbody></table></div><p class="muted" style="font-size:.8em;margin-top:10px">Profil: P1 ' + PROF[1] + ' · P2 ' + PROF[2] + ' · P3 ' + PROF[3] + ' · P4 ' + PROF[4] + '</p>';
   $('#v-peta').querySelectorAll('tbody tr').forEach(tr => tr.onclick = () => { SEL = DATA[+tr.dataset.i]; VIEW = 'siswa'; draw(); });
@@ -284,11 +284,34 @@ function butir(){
   }
   $('#v-butir').innerHTML = h + '</tbody></table></div>';
 }
+async function muat(id){ try { const bank = await (await fetch('bank/'+id+'.json', {cache:'no-cache'})).json();
+  const key = (await decrypt(await (await fetch('bank/'+id+'.kunci.json', {cache:'no-cache'})).json(), PASS)).kunci;
+  let data = []; try { data = JSON.parse(localStorage.getItem('cbt:guru:'+id) || '[]'); } catch(e){}
+  return {bank, key, data}; } catch(e) { return null; } }
+function hitungDgn(x, p){ const b = BANK, k = KEY; BANK = x.bank; KEY = x.key; try { return hitung(p); } finally { BANK = b; KEY = k; } }
+async function maju(){
+  const el = $('#v-maju'); el.innerHTML = '<div class="card">Memuat…</div>';
+  const A = await muat('pretest'), B = await muat('posttest');
+  if (!A || !B) { el.innerHTML = '<div class="card">Soal pre-test atau post-test belum tersedia.</div>'; return; }
+  const kk = p => (p.nama+'|'+p.kelas).toLowerCase().replace(/\s+/g,' '), mb = new Map(B.data.map(p => [kk(p), p]));
+  const rows = A.data.filter(p => mb.has(kk(p))).map(p => ({p, a: hitungDgn(A, p), b: hitungDgn(B, mb.get(kk(p)))})).sort((x,y) => (y.b.total-y.a.total) - (x.b.total-x.a.total));
+  if (!rows.length) { el.innerHTML = `<div class="card">Belum ada siswa yang punya jawaban di kedua ujian. Pre-test: <b>${A.data.length}</b> siswa, post-test: <b>${B.data.length}</b> siswa di browser ini. Siswa dicocokkan lewat nama dan kelas yang sama persis.</div>`; return; }
+  const T = Object.keys(A.bank.topik), d = v => (v > 0 ? '+' : '') + (Math.round(v*10)/10), cls = v => v >= 2 ? 'h4' : v > 0 ? 'h3' : v === 0 ? '' : v > -2 ? 'h1' : 'h0';
+  const avg = f => rata(rows.map(f));
+  let h = `<div class="stats"><div class="stat"><b>${rows.length}</b><span>siswa di kedua ujian</span></div><div class="stat"><b>${avg(r=>r.a.total).toFixed(1)}</b><span>rata-rata pre /${rows[0].a.max}</span></div><div class="stat"><b>${avg(r=>r.b.total).toFixed(1)}</b><span>rata-rata post /${rows[0].b.max}</span></div><div class="stat"><b>${d(avg(r=>r.b.total-r.a.total))}</b><span>kenaikan rata-rata</span></div>
+    ${LV.map(l => `<div class="stat"><b>${d(avg(r=>r.b.pct[l]-r.a.pct[l]))}</b><span>${LVN[l]} (poin %)</span></div>`).join('')}</div>
+  <p class="muted" style="font-size:.85em">Angka per topik adalah selisih skor post − pre (maks ±7). Hijau naik, merah turun. Siswa yang hanya ikut satu ujian tidak ditampilkan.</p>
+  <div class="scroll"><table class="peta"><thead><tr><th class="n">Nama</th><th>Kelas</th>` + T.map(t => `<th title="${esc(A.bank.topik[t])}">T${t}</th>`).join('') + `<th>Pre</th><th>Post</th><th>Δ</th><th>Profil</th></tr></thead><tbody>`;
+  for (const r of rows) h += `<tr style="cursor:default"><td class="n"><b>${esc(r.p.nama)}</b></td><td>${esc(r.p.kelas)}</td>` + T.map(t => { const v = r.b.topik[t]-r.a.topik[t]; return `<td class="${cls(v)}">${d(v)}</td>`; }).join('') +
+    `<td>${r.a.total}</td><td>${r.b.total}</td><td><b>${d(r.b.total-r.a.total)}</b></td><td><span class="prof p${r.a.prof}">P${r.a.prof}</span> → <span class="prof p${r.b.prof}">P${r.b.prof}</span></td></tr>`;
+  h += `<tr style="cursor:default"><td class="n"><b>Rata-rata kelas</b></td><td></td>` + T.map(t => { const v = avg(r => r.b.topik[t]-r.a.topik[t]); return `<td class="${cls(v)}"><b>${d(v)}</b></td>`; }).join('') + `<td>${avg(r=>r.a.total).toFixed(1)}</td><td>${avg(r=>r.b.total).toFixed(1)}</td><td><b>${d(avg(r=>r.b.total-r.a.total))}</b></td><td></td></tr>`;
+  el.innerHTML = h + '</tbody></table></div>';
+}
 function siswa(){
   if (!SEL) { $('#v-siswa').innerHTML = '<div class="card">Pilih siswa dari tab <b>Peta</b>.</div>'; return; }
   const p = SEL, x = hitung(p), T = Object.keys(BANK.topik);
   const lemah = T.filter(t => x.topik[t] <= 1).map(t => BANK.topik[t]);
-  let h = `<div class="stats"><div class="stat"><b>${x.nilai100}</b><span>nilai · ${x.total}/70</span></div>
+  let h = `<div class="stats"><div class="stat"><b>${x.nilai100}</b><span>nilai · ${x.total}/${x.max}</span></div>
     ${LV.map(l => `<div class="stat"><b>${x.pct[l].toFixed(0)}%</b><span>${LVN[l]}</span></div>`).join('')}
     <div class="stat"><b><span class="prof p${x.prof}">P${x.prof}</span></b><span>${PROF[x.prof]}</span></div>
     <div class="stat"><b>${Math.round((p.durasiDetik||0)/60)}′</b><span>durasi · pindah tab ${p.pelanggaran||0}×</span></div></div>
@@ -309,9 +332,9 @@ function dl(txt, name, type){ const a=document.createElement('a'); a.href=URL.cr
 $('#a-csv').onclick = () => {
   if (!DATA.length) return toast('Belum ada data.', true);
   const T = Object.keys(BANK.topik), q = s => '"' + String(s ?? '').replace(/"/g,'""') + '"';
-  const head = ['nama','kelas','selesai','durasi_menit','pindah_tab', ...T.map(t=>'T'+t+'_'+BANK.topik[t]), 'K_pct','P_pct','N_pct','bioselmol_35','genevo_35','total_70','nilai_100','profil','bendera_topik', ...BANK.soal.map(s=>s.id+'_jawab'), ...BANK.soal.map(s=>s.id+'_poin')];
+  const head = ['nama','kelas','selesai','durasi_menit','pindah_tab', ...T.map(t=>'T'+t+'_'+BANK.topik[t]), 'K_pct','P_pct','N_pct',...KL().map(k => k.nama.toLowerCase()+'_'+klMax(k)), 'total_'+totMax(),'nilai_100','profil','bendera_topik', ...BANK.soal.map(s=>s.id+'_jawab'), ...BANK.soal.map(s=>s.id+'_poin')];
   const rows = DATA.map(p => { const x = hitung(p); return [p.nama, p.kelas, p.selesai, Math.round((p.durasiDetik||0)/60), p.pelanggaran||0, ...T.map(t=>x.topik[t]),
-    ...LV.map(l=>x.pct[l].toFixed(0)), x.klaster[0], x.klaster[1], x.total, x.nilai100, 'P'+x.prof, x.flags.join(' '), ...BANK.soal.map(s=>p.jawab[s.id]||''), ...BANK.soal.map(s=>x.per[s.id])]; });
+    ...LV.map(l=>x.pct[l].toFixed(0)), ...x.klaster, x.total, x.nilai100, 'P'+x.prof, x.flags.join(' '), ...BANK.soal.map(s=>p.jawab[s.id]||''), ...BANK.soal.map(s=>x.per[s.id])]; });
   dl('﻿' + [head, ...rows].map(r => r.map(q).join(',')).join('\n'), `peta_${EXID}_${C.sekolah.replace(/\s+/g,'_')}.csv`, 'text/csv');
 };
 </script>

@@ -33,7 +33,7 @@ Aplikasi ini tidak memakai server atau layanan luar. Setelah selesai, siswa meng
 Data di halaman guru tersimpan di browser pengajar. Pakai tombol **Cadangkan** sebelum pindah perangkat.
 
 ## Penilaian
-Bobotnya K 1, P 2, N 4. Soal B/S dinilai bertingkat: 4 benar dapat skor penuh, 3 benar dapat setengahnya, 2 benar atau kurang dapat 0. Setiap topik bernilai maksimal 7, totalnya 70.
+Bobotnya K 1, P 2, N 4. Soal B/S dinilai bertingkat: 4 benar dapat skor penuh, 3 benar dapat setengahnya, 2 benar atau kurang dapat 0. Pre-test dan post-test paralel: 10 topik × 3 tingkat, tiap topik maksimal 7, total 70. Mid-test hanya Bioselmol: 5 topik × 2 soal per tingkat, tiap topik maksimal 14, total 70. Tab **Kemajuan pre → post** di panel guru membandingkan skor per topik untuk siswa yang ikut keduanya (dicocokkan lewat nama dan kelas).
 
 Profil dibaca dari persentase skor per tingkat:
 - **P1:** K di bawah 60%.
