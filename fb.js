@@ -18,6 +18,7 @@ try {
     remove: p => D.remove(r(p)),
     get: async p => (await D.get(r(p))).val(),
     on: (p, cb, err) => D.onValue(r(p), s => cb(s.val()), err),
+    serverOffset: cb => { D.goOnline(db); return D.onValue(D.ref(db, '.info/serverTimeOffset'), s => cb(s.val())); },
     connected: cb => D.onValue(r('.info/connected'), s => cb(!!s.val()))
   });
 } catch (e) { window.__fbReject(e); }

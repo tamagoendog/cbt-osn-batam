@@ -297,7 +297,7 @@ function net(){ const on = navigator.onLine; for (const id of ['#sys-net','#u-ne
 addEventListener('online', () => { net(); toast('Koneksi kembali.'); }); addEventListener('offline', () => { net(); toast('Koneksi terputus. Lanjutkan saja, jawaban tersimpan di perangkat.', true); }); net();
 let storeOk = true; try { localStorage.setItem('cbt:t','1'); localStorage.removeItem('cbt:t'); } catch(e){ storeOk=false; }
 $('#sys-store').classList.toggle('off', !storeOk);
-setInterval(() => $('#sys-clock').textContent = new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}), 1000);
+setInterval(() => { const d = Math.round(OFFSET/60000); $('#sys-clock').textContent = 'jam server ' + jam(sekarang()) + (Math.abs(d) >= 2 ? ' · jam HP Anda selisih ' + Math.abs(d) + ' menit' : ''); }, 1000);
 
 // ---------- beranda ----------
 $('#h-sekolah').textContent = C.sekolah;
@@ -309,12 +309,16 @@ async function verifyTicket(tok){ try { const [p, sg] = tok.split('.');
   const ok = await crypto.subtle.verify({name:'ECDSA', hash:'SHA-256'}, await PUB, b64u.dec(sg), new TextEncoder().encode(p));
   return ok ? JSON.parse(new TextDecoder().decode(b64u.dec(p))) : null; } catch(e){ return null; } }
 let TIK = {};
-const jam = ms => new Date(ms).toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+// Jam server: HP siswa sering salah jam atau salah zona waktu, jadi semua pengecekan jadwal memakai selisih dari server Firebase.
+let OFFSET = 0; const sekarang = () => Date.now() + OFFSET;
+FBR.then(fb => fb.serverOffset(off => { OFFSET = off || 0; if (onScreen('home')) drawHome(); })).catch(() => {});
+const jam = ms => new Date(ms).toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit', timeZone:'Asia/Jakarta'}) + ' WIB';
 const adaSimpanan = id => { for (let i=0;i<localStorage.length;i++) { const k=localStorage.key(i); if (k.startsWith('cbt:'+id+':')) { try { if (!JSON.parse(localStorage.getItem(k)).submitted) return true; } catch(e){} } } return false; };
-function statusUjian(u){ const t = TIK[u.id], now = Date.now();
-  if (t && now >= t.o && now < t.c) return {k:'buka', txt:'dibuka · masuk sampai '+jam(t.c)+' →'};
+function statusUjian(u){ const t = TIK[u.id], now = sekarang();
+  const hari = ms => new Date(ms).toLocaleDateString('id-ID', {day:'numeric', month:'short', timeZone:'Asia/Jakarta'}), kapan = ms => (hari(ms) === hari(now) ? '' : hari(ms) + ' ') + jam(ms);
+  if (t && now >= t.o && now < t.c) return {k:'buka', txt:'dibuka · masuk sampai '+kapan(t.c)+' →'};
   if (adaSimpanan(u.id)) return {k:'buka', txt:'lanjutkan ujian →'};
-  if (t && now < t.o) return {k:'tutup', txt:'dibuka pukul '+jam(t.o)};
+  if (t && now < t.o) return {k:'tutup', txt:'dibuka pukul '+kapan(t.o)};
   if (t) return {k:'tutup', txt:'waktu masuk sudah ditutup'};
   return {k:'tutup', txt:'belum dibuka'}; }
 function drawHome(){
@@ -343,9 +347,9 @@ async function initHome(){
 // ---------- materi ----------
 const GURU = () => localStorage.getItem('cbt:guruMode') === '1';
 let MKEYS = null, M = null;
-const tglSesi = ms => new Date(ms).toLocaleDateString('id-ID', {weekday:'short', day:'numeric', month:'short'}) + ' · ' + jam(ms);
+const tglSesi = ms => new Date(ms).toLocaleDateString('id-ID', {weekday:'short', day:'numeric', month:'short', timeZone:'Asia/Jakarta'}) + ' · ' + jam(ms);
 function drawMateri(){
-  const now = Date.now(), J = C.jadwal || []; let nextShown = false;
+  const now = sekarang(), J = C.jadwal || []; let nextShown = false;
   $('#gmode').innerHTML = GURU() ? '· <a href="#" id="gkeluar" style="color:var(--accent)">mode pengajar aktif, klik untuk keluar</a>' : '';
   if (GURU()) $('#gkeluar').onclick = e => { e.preventDefault(); localStorage.removeItem('cbt:guruMode'); drawHome(); };
   $('#mtlist').innerHTML = J.map((j,i) => { const t = Date.parse(j.mulai), open = now >= t || GURU(); let right;
@@ -361,7 +365,7 @@ async function buka_(id, file){
   return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM', iv: raw.slice(0,12)}, key, raw.slice(12)));
 }
 async function openMateri(j){
-  if (Date.now() < Date.parse(j.mulai) && !GURU()) return;
+  if (sekarang() < Date.parse(j.mulai) && !GURU()) return;
   toast('Memuat materi…');
   try {
     const buf = await buka_(j.id, j.id+'.bin'), dv = new DataView(buf.buffer), n = dv.getUint32(0, true); let off = 4 + 4*n; const urls = [];
@@ -391,7 +395,7 @@ const norm = s => s.trim().replace(/\s+/g,' ');
 const skey = () => 'cbt:'+EX.id+':'+norm($('#f-nama').value).toLowerCase()+'|'+norm($('#f-kelas').value).toLowerCase();
 $('#f-kelas').onkeydown = e => { if (e.key==='Enter') $('#l-next').click(); };
 $('#l-next').onclick = async () => {
-  const nama = norm($('#f-nama').value), kelas = norm($('#f-kelas').value), tk = TIK[EX.id], now = Date.now();
+  const nama = norm($('#f-nama').value), kelas = norm($('#f-kelas').value), tk = TIK[EX.id], now = sekarang();
   if (nama.length < 3) return $('#l-err').textContent = 'Isi nama lengkap.';
   if (!kelas) return $('#l-err').textContent = 'Isi kelas.';
   const saved = localStorage.getItem(skey());
