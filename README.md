@@ -35,6 +35,8 @@ Jawaban dan absensi tersimpan otomatis di Firebase Realtime Database (project Ta
 
 Aturan keamanan ada di `database.rules.json` (salinan dari yang terpasang di Firebase console): siswa masuk anonim dan hanya bisa menulis datanya sendiri, hanya selama link pembukaan masih berlaku, dan tidak bisa mengubah jawaban setelah mengirim. Hanya akun pengajar yang bisa membaca hasil, membuka ujian, dan menutup link lebih awal.
 
+Akun pengajar: pemilik (uid di aturan) ditambah setiap uid yang terdaftar di `cbt/guru` di database. Untuk menambah guru: buat akunnya di Firebase console → Authentication → Add user, lalu tambahkan `cbt/guru/<uid>` (hanya pemilik yang bisa menulis daftar ini). Untuk mencabut akses, hapus entri itu.
+
 ## Penilaian
 Bobotnya K 1, P 2, N 4. Soal B/S dinilai bertingkat: 4 benar dapat skor penuh, 3 benar dapat setengahnya, 2 benar atau kurang dapat 0. Pre-test dan post-test paralel: 10 topik × 3 tingkat, tiap topik maksimal 7, total 70. Mid-test hanya Bioselmol: 5 topik × 2 soal per tingkat, tiap topik maksimal 14, total 70. Tab **Kemajuan pre → post** di panel guru membandingkan skor per topik untuk siswa yang ikut keduanya (dicocokkan lewat nama dan kelas).
 

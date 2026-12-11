@@ -3,27 +3,35 @@
     ".read": false,
     ".write": false,
     "cbt": {
+      "guru": {
+        ".read": "auth != null && (auth.uid === 'gxdsyaORucX5w8V8rBVQPqvvqva2' || root.child('cbt').child('guru').child(auth.uid).exists())",
+        ".write": "auth != null && auth.uid === 'gxdsyaORucX5w8V8rBVQPqvvqva2'"
+      },
       "buka": {
         ".read": "auth != null",
         "$exam": {
           "$id": {
-            ".write": "auth != null && auth.uid === 'gxdsyaORucX5w8V8rBVQPqvvqva2'"
+            ".write": "auth != null && (auth.uid === 'gxdsyaORucX5w8V8rBVQPqvvqva2' || root.child('cbt').child('guru').child(auth.uid).exists())"
           }
         }
       },
       "rahasia": {
-        ".read": "auth != null && auth.uid === 'gxdsyaORucX5w8V8rBVQPqvvqva2'",
-        ".write": "auth != null && auth.uid === 'gxdsyaORucX5w8V8rBVQPqvvqva2'"
+        ".read": "auth != null && (auth.uid === 'gxdsyaORucX5w8V8rBVQPqvvqva2' || root.child('cbt').child('guru').child(auth.uid).exists())",
+        ".write": "auth != null && (auth.uid === 'gxdsyaORucX5w8V8rBVQPqvvqva2' || root.child('cbt').child('guru').child(auth.uid).exists())"
       },
       "sesi": {
-        ".read": "auth != null && auth.uid === 'gxdsyaORucX5w8V8rBVQPqvvqva2'",
+        ".read": "auth != null && (auth.uid === 'gxdsyaORucX5w8V8rBVQPqvvqva2' || root.child('cbt').child('guru').child(auth.uid).exists())",
         "$exam": {
           "$uid": {
             ".read": "auth != null && auth.uid === $uid",
-            ".write": "auth != null && (auth.uid === 'gxdsyaORucX5w8V8rBVQPqvvqva2' || (auth.uid === $uid && newData.exists() && (data.exists() ? !data.child('selesai').exists() : (newData.child('bukaId').isString() && root.child('cbt').child('buka').child($exam).child(newData.child('bukaId').val()).child('c').val() > now))))",
+            ".write": "(auth != null && (auth.uid === 'gxdsyaORucX5w8V8rBVQPqvvqva2' || root.child('cbt').child('guru').child(auth.uid).exists())) || (auth != null && auth.uid === $uid && newData.exists() && (data.exists() ? !data.child('selesai').exists() : (newData.child('bukaId').isString() && root.child('cbt').child('buka').child($exam).child(newData.child('bukaId').val()).child('c').val() > now)))",
             ".validate": "newData.hasChildren(['nama', 'kelas', 'bukaId', 'mulai'])",
-            "nama": { ".validate": "newData.isString() && newData.val().length <= 60" },
-            "kelas": { ".validate": "newData.isString() && newData.val().length <= 30" }
+            "nama": {
+              ".validate": "newData.isString() && newData.val().length <= 60"
+            },
+            "kelas": {
+              ".validate": "newData.isString() && newData.val().length <= 30"
+            }
           }
         }
       }
