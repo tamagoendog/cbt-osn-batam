@@ -252,16 +252,18 @@
 <section id="selesai" class="wrap hidden" style="max-width:600px">
   <div class="check">✓</div>
   <p class="eyebrow" id="s-ex"></p>
-  <h1 id="s-judul">Jawaban tersimpan</h1>
+  <h1 id="s-judul">Jawaban terkirim</h1>
   <div class="card" style="margin-top:18px">
-    <p id="s-status" style="margin-top:0"></p>
-    <p class="muted" style="font-size:.85em">Jawaban baru sampai ke pengajar setelah kode atau file ini Anda kirim.</p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
-      <button class="btn primary" id="s-wa">Kirim lewat WhatsApp</button>
-      <button class="btn ghost" id="s-salin">Salin kode</button>
-      <button class="btn ghost" id="s-unduh">Unduh file jawaban</button>
+    <p id="s-status" style="margin:0"></p>
+    <button class="btn primary hidden" id="s-ulang" style="margin-top:14px">Kirim ulang</button>
+    <div id="s-cadangan" class="hidden" style="margin-top:16px">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+        <button class="btn ghost" id="s-wa">Kirim kode lewat WhatsApp</button>
+        <button class="btn ghost" id="s-salin">Salin kode</button>
+        <button class="btn ghost" id="s-unduh">Unduh file jawaban</button>
+      </div>
+      <div class="code" id="s-code"></div>
     </div>
-    <div class="code" id="s-code"></div>
   </div>
   <p class="muted" style="font-size:.85em;margin-top:18px">Hasil dan peta kemampuan dibahas pengajar di kelas.</p>
 </section>
@@ -270,6 +272,7 @@
 <div class="toasts" id="toasts"></div>
 
 <script src="config.js"></script>
+<script type="module" src="fb.js"></script>
 <script>
 const C = window.CBT_CONFIG;
 const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
@@ -288,6 +291,7 @@ $$('[data-theme-toggle]').forEach(b => b.onclick = () => { const t = document.do
 let fs = +(localStorage.getItem('cbt:fs')||17);
 const setFs = v => { fs=Math.max(14,Math.min(24,v)); document.documentElement.style.setProperty('--fs', fs+'px'); localStorage.setItem('cbt:fs', fs); };
 setFs(fs); $('#fsMinus').onclick=()=>setFs(fs-1); $('#fsPlus').onclick=()=>setFs(fs+1);
+FBR.then(fb => fb.connected(on => { $('#u-net').classList.toggle('off', !on); $('#u-net').title = on ? 'tersambung ke server' : 'belum tersambung ke server'; })).catch(()=>{});
 function net(){ const on = navigator.onLine; for (const id of ['#sys-net','#u-net']) $(id).classList.toggle('off', !on); $('#sys-net-t').textContent = on?'daring':'luring (jawaban tetap tersimpan)'; }
 addEventListener('online', () => { net(); toast('Koneksi kembali.'); }); addEventListener('offline', () => { net(); toast('Koneksi terputus. Lanjutkan saja, jawaban tersimpan di perangkat.', true); }); net();
 let storeOk = true; try { localStorage.setItem('cbt:t','1'); localStorage.removeItem('cbt:t'); } catch(e){ storeOk=false; }
@@ -385,12 +389,12 @@ $('#mt-stage').addEventListener('touchend', e => { if (tx === null) return; cons
 const norm = s => s.trim().replace(/\s+/g,' ');
 const skey = () => 'cbt:'+EX.id+':'+norm($('#f-nama').value).toLowerCase()+'|'+norm($('#f-kelas').value).toLowerCase();
 $('#f-kelas').onkeydown = e => { if (e.key==='Enter') $('#l-next').click(); };
-$('#l-next').onclick = () => {
+$('#l-next').onclick = async () => {
   const nama = norm($('#f-nama').value), kelas = norm($('#f-kelas').value), tk = TIK[EX.id], now = Date.now();
   if (nama.length < 3) return $('#l-err').textContent = 'Isi nama lengkap.';
   if (!kelas) return $('#l-err').textContent = 'Isi kelas.';
   const saved = localStorage.getItem(skey());
-  if (saved) { S = JSON.parse(saved); S.coret = S.coret||{}; S.warn = S.warn||{}; if (S.submitted) return finish(true); startExam(); toast('Melanjutkan ujian yang tersimpan.'); return; }
+  if (saved) { S = JSON.parse(saved); S.coret = S.coret||{}; S.warn = S.warn||{}; if (S.submitted) { if (!S.terkirim) await kirim(); return finish(true); } startExam(); sync(); toast('Melanjutkan ujian yang tersimpan.'); return; }
   if (!tk || now < tk.o || now >= tk.c) return $('#l-err').textContent = 'Waktu masuk ujian ini sudah ditutup. Hubungi pengajar.';
   $('#p-durasi').textContent = BANK.durasi_menit;
   $('#p-bagian').innerHTML = '<table><tr><th>Bagian</th><th>Soal</th><th>Bentuk</th></tr>' + BANK.bagian.map(b =>
@@ -403,17 +407,39 @@ function rng(seed){ let h=1779033703^seed.length; for(let i=0;i<seed.length;i++)
   return () => { h=Math.imul(h^h>>>16,2246822507); h=Math.imul(h^h>>>13,3266489909); return ((h^=h>>>16)>>>0)/4294967296; }; }
 function shuffle(a, r){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 
-$('#p-mulai').onclick = () => {
+$('#p-mulai').onclick = async () => {
   const nama = norm($('#f-nama').value), kelas = norm($('#f-kelas').value), r = rng(nama.toLowerCase()+'|'+kelas.toLowerCase()+'|'+EX.id);
   const order = []; const opsi = {};
   for (const b of BANK.bagian) order.push(...shuffle(BANK.soal.filter(q=>q.sec===b.id).map(q=>q.id), r));
   for (const q of BANK.soal) if (q.type==='pg') opsi[q.id] = shuffle(Object.keys(q.opsi), r);
   S = { v:3, exam:EX.id, buka:(TIK[EX.id]||{}).o||0, nama, kelas, mulai:Date.now(), durasi:BANK.durasi_menit*60000, order, opsi, jawab:{}, ragu:{}, coret:{}, warn:{}, idx:0, pelanggaran:0, log:[], submitted:false };
+  $('#p-mulai').disabled = true; $('#p-mulai').textContent = 'Menyambung ke server…';
+  const hasil = await daftar(); $('#p-mulai').disabled = false; $('#p-mulai').textContent = 'Mulai ujian';
+  if (hasil === 'tolak') { S = null; toast('Waktu masuk ujian ini sudah ditutup pengajar.', true); show('home'); drawHome(); return; }
+  if (hasil !== 'ok') toast('Server belum terjangkau. Ujian tetap jalan; jawaban dikirim saat koneksi kembali.', true);
   save(); startExam();
   try { document.documentElement.requestFullscreen?.().catch(()=>{}); } catch(e){}
 };
 let saveT;
-function save(){ if (!S) return; try { localStorage.setItem('cbt:'+S.exam+':'+S.nama.toLowerCase()+'|'+S.kelas.toLowerCase(), JSON.stringify(S)); $('#u-save').textContent='tersimpan ✓'; clearTimeout(saveT); saveT=setTimeout(()=>$('#u-save').textContent='tersimpan',1200); }
+// ---------- sinkron ke server ----------
+const jalur = () => 'cbt/sesi/' + S.exam + '/' + S.uid;
+const terjawab = () => S.order.filter(id => { const a = S.jawab[id]; return a && !/\./.test(a); }).length;
+async function daftar(){
+  try {
+    const fb = await dalam(FBR, 8000); S.uid = await dalam(fb.anon(), 8000);
+    await dalam(fb.set(jalur(), { v:1, exam:S.exam, bukaId:'b'+S.buka, buka:S.buka, nama:S.nama, kelas:S.kelas, mulai:fb.ts, mulaiLokal:S.mulai, durasi:S.durasi,
+      n:0, total:S.order.length, idx:0, pelanggaran:0, update:fb.ts, ua:navigator.userAgent.slice(0,120) }), 8000);
+    S.online = true; return 'ok';
+  } catch(e) { return /PERMISSION|permission/.test(String(e && (e.code || e.message))) ? 'tolak' : 'offline'; }
+}
+let syncT;
+function jadwalSync(){ clearTimeout(syncT); syncT = setTimeout(sync, 1500); }
+async function sync(){
+  if (!S || S.submitted || !S.uid) return;
+  try { const fb = await dalam(FBR, 5000); if (!S.online) { if (await daftar() !== 'ok') return; }
+    await fb.update(jalur(), { jawab:S.jawab, ragu:S.ragu, n:terjawab(), idx:S.idx, pelanggaran:S.pelanggaran, update:fb.ts }); } catch(e) {}
+}
+function save(){ if (!S) return; jadwalSync(); try { localStorage.setItem('cbt:'+S.exam+':'+S.nama.toLowerCase()+'|'+S.kelas.toLowerCase(), JSON.stringify(S)); $('#u-save').textContent='tersimpan ✓'; clearTimeout(saveT); saveT=setTimeout(()=>$('#u-save').textContent='tersimpan',1200); }
   catch(e){ $('#u-save').textContent='gagal simpan'; } }
 const Q = id => BANK.soal.find(q => q.id === id);
 
@@ -533,15 +559,29 @@ function payload(){
 const encode = o => 'CBT1.' + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 async function submit(){
   if (S.submitted) return finish(true);
-  clearInterval(tick); S.submitted = true; S.selesaiAt = Date.now(); save();
+  clearInterval(tick); S.submitted = true; S.selesaiAt = Date.now(); clearTimeout(syncT); save();
   try { document.fullscreenElement && document.exitFullscreen(); } catch(e){}
-  save(); finish();
+  $('#s-judul').textContent = 'Mengirim…'; show('selesai'); await kirim(); finish();
+}
+async function kirim(){
+  try {
+    const fb = await dalam(FBR, 8000);
+    if (!S.uid || !S.online) { if (await daftar() !== 'ok') { S.terkirim = false; save(); return false; } }
+    await dalam(fb.update(jalur(), { jawab:S.jawab, ragu:S.ragu, n:terjawab(), pelanggaran:S.pelanggaran, durasiDetik:Math.round((S.selesaiAt-S.mulai)/1000),
+      selesaiLokal:S.selesaiAt, selesai:fb.ts, update:fb.ts }), 10000);
+    S.terkirim = true;
+  } catch(e) { S.terkirim = false; }
+  save(); return S.terkirim;
 }
 function finish(again){
   clearInterval(tick);
   $('#s-ex').textContent = EX.judul + ' · ' + S.nama + ' · ' + S.kelas;
-  $('#s-judul').textContent = 'Jawaban tersimpan';
-  $('#s-status').innerHTML = 'Satu langkah lagi: <b>kirim kode jawaban ke pengajar</b> lewat WhatsApp, atau unduh filenya dan serahkan.';
+  const ok = !!S.terkirim;
+  $('#s-judul').textContent = ok ? 'Jawaban terkirim' : 'Jawaban belum terkirim';
+  $('#s-status').innerHTML = ok ? 'Jawaban Anda sudah masuk ke sistem pengajar. Tidak perlu mengirim apa-apa lagi.'
+    : '<b>Server belum terjangkau.</b> Tekan <b>Kirim ulang</b> setelah internet tersambung. Kalau tetap gagal, kirim kode di bawah ke pengajar lewat WhatsApp.';
+  $('#s-cadangan').classList.toggle('hidden', ok); $('#s-ulang').classList.toggle('hidden', ok);
+  $('.check').textContent = ok ? '✓' : '!';
   $('#s-code').textContent = encode(payload());
   if (again) toast('Ujian ini sudah Anda selesaikan.');
   show('selesai');
@@ -550,9 +590,11 @@ $('#s-unduh').onclick = () => { const p=payload(); const a=document.createElemen
   a.href=URL.createObjectURL(new Blob([JSON.stringify(p)],{type:'application/json'}));
   a.download=`${p.exam}_${p.kelas}_${p.nama}.json`.replace(/[^\w.\- ]+/g,'').replace(/\s+/g,'_'); a.click(); };
 $('#s-salin').onclick = async () => { try { await navigator.clipboard.writeText($('#s-code').textContent); toast('Kode disalin.'); } catch(e){ toast('Salin manual dari kotak kode.', true); } };
+$('#s-ulang').onclick = async () => { $('#s-ulang').disabled = true; await kirim(); $('#s-ulang').disabled = false; finish(); if (!S.terkirim) toast('Masih belum terkirim. Periksa internet.', true); };
 $('#s-wa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent('Jawaban ' + EX.judul + ' - ' + S.nama + ' (' + S.kelas + ')\n' + $('#s-code').textContent), '_blank', 'noopener');
 
 // ---------- mulai ----------
+addEventListener('online', () => { if (S && !S.submitted && onScreen('ujian')) sync(); });
 drawHome(); initHome(); addEventListener('hashchange', initHome); setInterval(() => { if (onScreen('home')) drawHome(); }, 15000);
 </script>
 </body>

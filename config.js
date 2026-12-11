@@ -1,6 +1,16 @@
 // Pengaturan CBT OSN Biologi — MAN Batam
 // Ujian dibuka dari panel guru (guru.html → Buka ujian), bukan dari file ini.
 window.CBT_CONFIG = {
+  // Firebase (Realtime Database + Authentication). Nilai ini memang publik; keamanan diatur oleh aturan database.
+  firebase: {
+    apiKey: 'AIzaSyCSbz3hmqNJbfnJlo7213UHOQJ47dZ1l9Q',
+    authDomain: 'tamadog-efe0d.firebaseapp.com',
+    databaseURL: 'https://tamadog-efe0d-default-rtdb.asia-southeast1.firebasedatabase.app',
+    projectId: 'tamadog-efe0d',
+    storageBucket: 'tamadog-efe0d.firebasestorage.app',
+    messagingSenderId: '1065411293031',
+    appId: '1:1065411293031:web:136bc5c45795d3d20a89c2'
+  },
   sekolah: 'MAN Batam',
   pengajar: 'M Iqbal Maulana Zita',
   ujian: [
@@ -22,3 +32,8 @@ window.CBT_CONFIG = {
     { id: 's10', mulai: '2027-02-13T19:00:00+07:00', judul: 'Filogenetik dan Evolusi Molekuler' }
   ]
 };
+
+// Janji yang terisi saat fb.js selesai memuat Firebase. Kalau gagal (misalnya offline), app tetap jalan tanpa sinkron.
+window.FBR = new Promise((res, rej) => { window.__fbResolve = res; window.__fbReject = rej; });
+window.FBR.catch(() => {});
+window.dalam = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
