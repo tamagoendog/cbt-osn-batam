@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guru · CBT OSN Biologi</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<script>document.documentElement.dataset.theme = localStorage.getItem('cbt:theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');</script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="style.css">
+<style>
+:root{--fs:15px}
+.wrap{max-width:1320px}
+.tabs{display:flex;gap:2px;flex-wrap:wrap;margin:20px 0;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;padding:10px 14px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.stat b{display:block;font-family:var(--mono);font-size:1.7em;line-height:1.1;font-weight:600}
+.stat span{font-size:.8em;color:var(--muted)}
+.scroll{overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.peta td,.peta th{white-space:nowrap;text-align:center;padding:7px 9px;font-family:var(--mono);font-size:.88em}
+.peta th{font-size:.68em;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--surface2);z-index:2}
+.peta th.sorted{color:var(--accent)}
+.peta td.n,.peta th.n{text-align:left;position:sticky;left:0;background:var(--surface);z-index:1;font-family:var(--sans)}
+.peta th.n{z-index:3;background:var(--surface2)}
+.peta tbody tr{cursor:pointer}
+.peta tbody tr:hover td{box-shadow:inset 0 1px 0 var(--ink),inset 0 -1px 0 var(--ink)}
+.h0{background:var(--h0)}.h1{background:var(--h1)}.h2{background:var(--h2)}.h3{background:var(--h3)}.h4{background:var(--h4)}
+.prof{font-family:var(--mono);font-weight:600;border-radius:6px;padding:2px 8px}
+.p1{background:var(--h0)}.p2{background:var(--h1)}.p3{background:var(--h3)}.p4{background:var(--accent);color:var(--accent-ink)}
+.flag{color:var(--red);font-weight:700}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;min-width:80px;margin-top:7px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.dist span{display:inline-block;min-width:46px;font-family:var(--mono);font-size:.8em;padding:1px 6px;border-radius:5px;margin:1px;background:var(--surface2)}
+.dist .k{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.det .ok{color:var(--accent);font-weight:700;font-family:var(--mono)}.det .no{color:var(--red);font-weight:700;font-family:var(--mono)}
+textarea{width:100%;min-height:120px;border:1px solid var(--line2);border-radius:8px;padding:10px;font-family:var(--mono);font-size:.8em;background:var(--surface)}
+.drop{border:1px dashed var(--accent);border-radius:10px;padding:22px;text-align:center;background:var(--surface2)}
+.legendh span{display:inline-block;padding:1px 8px;border-radius:5px;margin-right:4px;font-family:var(--mono);font-size:.85em}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.toolbar input{border:1px solid var(--line2);border-radius:8px;padding:8px 12px;background:var(--surface);min-width:220px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60}
+@media print{.noprint{display:none!important}body{background:#fff}.scroll{box-shadow:none}}
+</style>
+</head>
+<body>
+<section class="wrap" id="masuk" style="max-width:460px">
+  <p class="eyebrow">Halaman pengajar</p>
+  <h1>Skor dan peta kemampuan</h1>
+  <div class="card" style="margin-top:16px">
+    <div class="field"><label>Ujian</label><select id="g-ex"></select></div>
+    <div class="field"><label>Password pengajar</label><input id="g-pass" type="password" autocomplete="current-password"></div>
+    <p class="err" id="g-err"></p>
+    <button class="btn primary" id="g-buka" style="width:100%">Buka</button>
+  </div>
+  <p class="muted" style="font-size:.8em;margin-top:14px">Kunci jawaban tersimpan terenkripsi dan hanya terbuka di browser ini dengan password.</p>
+</section>
+
+<section class="wrap hidden" id="app">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+    <div><p class="eyebrow" id="a-sub"></p><h1 id="a-judul"></h1></div>
+    <div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn ghost" id="a-sheet">Ambil dari Google Sheet</button>
+      <button class="btn ghost" id="a-csv">Unduh CSV</button>
+      <button class="btn ghost" onclick="print()">Cetak</button>
+      <button class="iconbtn" id="themeT" title="Mode terang/gelap">◐</button>
+    </div>
+  </div>
+  <div class="tabs noprint" id="tabs"></div>
+  <div id="v-impor"></div><div id="v-ringkas"></div><div id="v-peta"></div><div id="v-butir"></div><div id="v-siswa"></div>
+</section>
+
+<script src="config.js"></script>
+<script>
+const C = window.CBT_CONFIG;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(msg, warn){ const t=document.createElement('div'); t.className='toast'+(warn?' warn':''); t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(), 3500); }
+let BANK, KEY, EXID, PASS, DATA = [], VIEW = 'impor', SEL = null, SORT = 'total', DIR = -1, FIND = '';
+$('#themeT').onclick = () => { const t = document.documentElement.dataset.theme==='dark'?'light':'dark'; document.documentElement.dataset.theme=t; localStorage.setItem('cbt:theme',t); };
+
+$('#g-ex').innerHTML = C.ujian.map(u => `<option value="${u.id}">${esc(u.judul)} — ${esc(u.sub)}</option>`).join('');
+$('#g-pass').value = sessionStorage.getItem('cbt:pass') || '';
+$('#g-pass').onkeydown = e => { if (e.key==='Enter') $('#g-buka').click(); };
+
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function decrypt(enc, pass){
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({name:'PBKDF2', salt:b64(enc.salt), iterations:enc.iter, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64(enc.iv)}, key, b64(enc.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+$('#g-buka').onclick = async () => {
+  EXID = $('#g-ex').value; PASS = $('#g-pass').value; $('#g-err').textContent = '';
+  try {
+    BANK = await (await fetch('bank/'+EXID+'.json', {cache:'no-cache'})).json();
+    const enc = await (await fetch('bank/'+EXID+'.kunci.json', {cache:'no-cache'})).json();
+    KEY = (await decrypt(enc, PASS)).kunci;
+  } catch(e) { $('#g-err').textContent = BANK ? 'Password salah.' : 'Soal ujian ini belum tersedia.'; return; }
+  sessionStorage.setItem('cbt:pass', PASS);
+  try { DATA = JSON.parse(localStorage.getItem('cbt:guru:'+EXID) || '[]'); } catch(e){ DATA = []; }
+  $('#masuk').classList.add('hidden'); $('#app').classList.remove('hidden');
+  $('#a-judul').textContent = BANK.judul; $('#a-sub').textContent = C.ujian.find(u=>u.id===EXID).judul + ' · ' + C.sekolah;
+  $('#a-sheet').classList.toggle('hidden', !C.submitUrl);
+  VIEW = DATA.length ? 'peta' : 'impor'; draw();
+};
+
+// ---------- penilaian ----------
+const LV = ['K','P','N'], LVN = {K:'Konsep dasar', P:'Penerapan', N:'Nalar olimpiade'};
+function nilai(q, a){
+  const k = KEY[q.id], w = BANK.bobot[q.level];
+  if (q.type === 'pg') return a === k ? w : 0;
+  const benar = [...k].filter((c,i) => (a||'')[i] === c).length;
+  return benar === 4 ? w : benar === 3 ? w/2 : 0;
+}
+function hitung(p){
+  const per = {}, topik = {}, lv = {K:0,P:0,N:0}, lvMax = {K:0,P:0,N:0};
+  for (const q of BANK.soal) {
+    const s = nilai(q, p.jawab[q.id]); per[q.id] = s;
+    topik[q.topik] = (topik[q.topik]||0) + s; lv[q.level] += s; lvMax[q.level] += BANK.bobot[q.level];
+  }
+  const max = Object.values(lvMax).reduce((a,b)=>a+b,0), total = Object.values(lv).reduce((a,b)=>a+b,0);
+  const pct = {}; for (const l of LV) pct[l] = lvMax[l] ? lv[l]/lvMax[l]*100 : 0;
+  const prof = pct.N >= 50 ? 4 : pct.P >= 50 ? 3 : pct.K >= 60 ? 2 : 1;
+  const flags = [];
+  for (const t of Object.keys(BANK.topik)) {
+    const qK = BANK.soal.find(q=>q.topik==t && q.level==='K'), qN = BANK.soal.find(q=>q.topik==t && q.level==='N');
+    if (qK && qN && per[qK.id]===0 && per[qN.id] >= BANK.bobot.N/2) flags.push(+t);
+  }
+  const half = Math.ceil(Object.keys(BANK.topik).length/2);
+  const klaster = [0,0]; for (const [t,v] of Object.entries(topik)) klaster[+t <= half ? 0 : 1] += v;
+  return { per, topik, lv, lvMax, pct, total, max, nilai100: Math.round(total/max*100), prof, flags, klaster };
+}
+const PROF = {1:'Fondasi belum ada', 2:'Paham istilah, belum bisa memakai', 3:'Bisa menghitung, goyah di B/S', 4:'Kandidat inti'};
+const topMax = t => BANK.soal.filter(q=>q.topik==t).reduce((a,q)=>a+BANK.bobot[q.level],0);
+function heat(v, max){ const r = v/max; return r >= .85 ? 'h4' : r >= .57 ? 'h3' : r >= .28 ? 'h2' : r > 0 ? 'h1' : 'h0'; }
+
+// ---------- impor ----------
+function parseAny(txt){
+  const out = []; txt = txt.trim(); if (!txt) return out;
+  const push = o => { if (o && o.exam && o.nama && o.jawab) out.push(o); };
+  for (const m of txt.matchAll(/CBT1\.([A-Za-z0-9+/=]+)/g)) { try { push(JSON.parse(decodeURIComponent(escape(atob(m[1]))))); } catch(e){} }
+  if (out.length) return out;
+  try { const j = JSON.parse(txt); (Array.isArray(j) ? j : [j]).forEach(push); } catch(e){}
+  return out;
+}
+function tambah(list){
+  let n = 0, beda = 0;
+  for (const p of list) {
+    if (p.exam !== EXID) { beda++; continue; }
+    const k = (p.nama+'|'+p.kelas).toLowerCase().replace(/\s+/g,' ');
+    const i = DATA.findIndex(d => (d.nama+'|'+d.kelas).toLowerCase().replace(/\s+/g,' ') === k);
+    if (i >= 0) { if ((p.selesai||'') >= (DATA[i].selesai||'')) DATA[i] = p; } else DATA.push(p);
+    n++;
+  }
+  localStorage.setItem('cbt:guru:'+EXID, JSON.stringify(DATA));
+  if (n) VIEW = 'peta';
+  toast(`${n} jawaban masuk` + (beda ? `, ${beda} dari ujian lain diabaikan` : '') + `. Total ${DATA.length} siswa.`);
+  draw();
+}
+$('#a-sheet').onclick = async () => {
+  try {
+    const r = await fetch(C.submitUrl + '?exam=' + encodeURIComponent(EXID) + '&key=' + encodeURIComponent(PASS));
+    const j = await r.json(); if (j.error) throw new Error(j.error);
+    tambah(j.rows || []);
+  } catch(e) { toast('Gagal mengambil dari Google Sheet: ' + e.message, true); }
+};
+
+// ---------- tampilan ----------
+const TABS = [['impor','Impor jawaban'],['ringkas','Ringkasan kelas'],['peta','Peta siswa × topik'],['butir','Analisis butir'],['siswa','Detail siswa']];
+function draw(){
+  $('#tabs').innerHTML = TABS.map(([k,v]) => `<button data-v="${k}" class="${VIEW===k?'on':''}">${v}${k==='siswa'&&SEL?': '+esc(SEL.nama):''}</button>`).join('');
+  $('#tabs').querySelectorAll('button').forEach(b => b.onclick = () => { VIEW = b.dataset.v; draw(); });
+  for (const [k] of TABS) $('#v-'+k).classList.toggle('hidden', VIEW !== k);
+  ({impor, ringkas, peta, butir, siswa})[VIEW]();
+}
+function impor(){
+  $('#v-impor').innerHTML = `<div class="grid3">
+    <div class="card"><h2>File jawaban</h2><div class="drop" id="drop">Seret file <b>.json</b> siswa ke sini<br><span class="muted">atau</span><br><input type="file" id="files" multiple accept=".json,.txt"></div></div>
+    <div class="card"><h2>Tempel kode</h2><textarea id="paste" placeholder="Tempel satu atau banyak kode CBT1.… (misalnya dari chat WhatsApp)"></textarea><button class="btn" id="p-ok" style="margin-top:8px">Masukkan</button></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h2>Data tersimpan di browser ini: ${DATA.length} siswa</h2>
+    <p class="muted">Siswa yang mengirim dua kali dengan nama dan kelas sama hanya dihitung kiriman terakhir.</p>
+    <button class="btn ghost" id="exp">Cadangkan semua (JSON)</button> <button class="btn merah" id="clr">Hapus semua data</button></div>`;
+  const files = async fl => { const all = []; for (const f of fl) all.push(...parseAny(await f.text())); tambah(all); };
+  $('#files').onchange = e => files(e.target.files);
+  const d = $('#drop'); d.ondragover = e => e.preventDefault(); d.ondrop = e => { e.preventDefault(); files(e.dataTransfer.files); };
+  $('#p-ok').onclick = () => { const l = parseAny($('#paste').value); if (!l.length) return toast('Tidak ada kode yang terbaca.', true); tambah(l); };
+  $('#exp').onclick = () => dl(JSON.stringify(DATA), `cadangan_${EXID}.json`, 'application/json');
+  $('#clr').onclick = () => { if (confirm('Hapus semua data jawaban '+EXID+' di browser ini?')) { DATA = []; localStorage.removeItem('cbt:guru:'+EXID); draw(); } };
+}
+const kosong = el => { $(el).innerHTML = '<div class="card">Belum ada jawaban. Buka tab <b>Impor jawaban</b>.</div>'; };
+const rata = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : 0;
+function ringkas(){
+  if (!DATA.length) return kosong('#v-ringkas');
+  const H = DATA.map(hitung), T = Object.keys(BANK.topik);
+  const profCount = [1,2,3,4].map(p => H.filter(h=>h.prof===p).length);
+  let h = `<div class="stats">
+    <div class="stat"><b>${DATA.length}</b><span>peserta</span></div>
+    <div class="stat"><b>${rata(H.map(x=>x.nilai100)).toFixed(0)}</b><span>rata-rata nilai (0–100)</span></div>
+    ${LV.map(l => `<div class="stat"><b>${rata(H.map(x=>x.pct[l])).toFixed(0)}%</b><span>${LVN[l]} (${l})</span></div>`).join('')}
+  </div><div class="grid3">
+  <div class="card"><h2>Rata-rata per topik</h2><table>` + T.map(t => { const v = rata(H.map(x=>x.topik[t])), m = topMax(t);
+    return `<tr><td>${t}. ${esc(BANK.topik[t])}</td><td style="width:40%"><div class="bar"><i style="width:${v/m*100}%"></i></div></td><td><b>${v.toFixed(1)}</b>/${m}</td></tr>`; }).join('') + `</table></div>
+  <div class="card"><h2>Sebaran profil</h2><table>` + [1,2,3,4].map(p => `<tr><td><span class="prof p${p}">P${p}</span></td><td>${PROF[p]}</td><td><b>${profCount[p-1]}</b></td></tr>`).join('') + `</table>
+    <h2 style="margin-top:18px">Klaster</h2><table><tr><td>Bioselmol (topik 1–5)</td><td><b>${rata(H.map(x=>x.klaster[0])).toFixed(1)}</b>/35</td></tr><tr><td>Genevo (topik 6–10)</td><td><b>${rata(H.map(x=>x.klaster[1])).toFixed(1)}</b>/35</td></tr></table>
+    <p class="muted" style="font-size:.85em">Topik dengan rata-rata terendah adalah kandidat tambahan waktu di deck.</p></div></div>`;
+  $('#v-ringkas').innerHTML = h;
+}
+function peta(){
+  if (!DATA.length) return kosong('#v-peta');
+  const T = Object.keys(BANK.topik);
+  const val = (r, k) => k==='nama' ? r.p.nama.toLowerCase() : k==='kelas' ? r.p.kelas.toLowerCase() : k==='total' ? r.h.total : k==='prof' ? r.h.prof : k==='tab' ? (r.p.pelanggaran||0)
+    : k==='bio' ? r.h.klaster[0] : k==='gen' ? r.h.klaster[1] : k[0]==='T' ? r.h.topik[k.slice(1)] : r.h.pct[k];
+  let rows = DATA.map((p,i) => ({p, h:hitung(p), i}));
+  rows.sort((a,b) => b.h.total - a.h.total).forEach((r,n) => r.rank = n+1);
+  if (FIND) rows = rows.filter(r => (r.p.nama+' '+r.p.kelas).toLowerCase().includes(FIND));
+  rows.sort((a,b) => { const x=val(a,SORT), y=val(b,SORT); return (x<y?-1:x>y?1:0)*DIR || a.rank-b.rank; });
+  const th = (k, label, cls='', title='') => `<th data-s="${k}" class="${cls} ${SORT===k?'sorted':''}" title="${esc(title)}">${label}${SORT===k?(DIR<0?' ↓':' ↑'):''}</th>`;
+  let h = `<div class="toolbar noprint"><input id="find" placeholder="Cari nama atau kelas…" value="${esc(FIND)}"><span class="muted" style="font-size:.85em">${rows.length} dari ${DATA.length} siswa · klik judul kolom untuk mengurutkan · klik baris untuk detail</span></div>
+  <p class="legendh muted" style="font-size:.85em">Skor topik 0–7: <span class="h0">0</span><span class="h1">1–1,5</span><span class="h2">2–3,5</span><span class="h3">4–5,5</span><span class="h4">6–7</span> · <span class="flag">!</span> bendera tebakan (dasar salah, B/S dapat poin)</p>
+  <div class="scroll" style="max-height:72vh"><table class="peta"><thead><tr><th class="n">#</th>` + th('nama','Nama','n') + th('kelas','Kelas') +
+    T.map(t => th('T'+t, 'T'+t, '', BANK.topik[t])).join('') + th('K','K%') + th('P','P%') + th('N','N%') + th('bio','Bio') + th('gen','Gen') + th('total','Total/70') + th('prof','Profil') + th('tab','Pindah tab') + `</tr></thead><tbody>`;
+  rows.forEach(r => { const {p, h:x} = r;
+    h += `<tr data-i="${r.i}"><td class="n">${r.rank}</td><td class="n"><b>${esc(p.nama)}</b></td><td>${esc(p.kelas)}</td>` +
+      T.map(t => `<td class="${heat(x.topik[t], topMax(t))}">${x.topik[t]}${x.flags.includes(+t)?'<span class="flag">!</span>':''}</td>`).join('') +
+      LV.map(l => `<td>${x.pct[l].toFixed(0)}</td>`).join('') + `<td>${x.klaster[0]}</td><td>${x.klaster[1]}</td><td><b>${x.total}</b> <span class="muted">(${x.nilai100})</span></td><td><span class="prof p${x.prof}" title="${PROF[x.prof]}">P${x.prof}</span></td><td${p.pelanggaran>2?' class="flag"':''}>${p.pelanggaran||0}</td></tr>`;
+  });
+  $('#v-peta').innerHTML = h + '</tbody></table></div><p class="muted" style="font-size:.8em;margin-top:10px">Profil: P1 ' + PROF[1] + ' · P2 ' + PROF[2] + ' · P3 ' + PROF[3] + ' · P4 ' + PROF[4] + '</p>';
+  $('#v-peta').querySelectorAll('tbody tr').forEach(tr => tr.onclick = () => { SEL = DATA[+tr.dataset.i]; VIEW = 'siswa'; draw(); });
+  $('#v-peta').querySelectorAll('th[data-s]').forEach(t => t.onclick = () => { const k=t.dataset.s; if (SORT===k) DIR=-DIR; else { SORT=k; DIR = (k==='nama'||k==='kelas') ? 1 : -1; } peta(); });
+  const f = $('#find'); f.oninput = () => { FIND = f.value.trim().toLowerCase(); peta(); const g=$('#find'); g.focus(); g.setSelectionRange(g.value.length, g.value.length); };
+}
+function butir(){
+  if (!DATA.length) return kosong('#v-butir');
+  let h = `<p class="muted" style="font-size:.85em">p = proporsi siswa yang mendapat poin penuh. p &lt; 0,3 berarti soal sulit bagi kelas ini, p &gt; 0,8 berarti mudah. Untuk PG ditampilkan sebaran pilihan (kunci berwarna hijau). Untuk B/S ditampilkan persentase benar per pernyataan.</p>
+  <div class="scroll"><table><thead><tr><th>Soal</th><th>Topik</th><th>Tingkat</th><th>p</th><th style="width:45%">Sebaran</th></tr></thead><tbody>`;
+  for (const q of BANK.soal) {
+    const full = DATA.filter(p => nilai(q, p.jawab[q.id]) === BANK.bobot[q.level]).length / DATA.length;
+    let dist = '';
+    if (q.type === 'pg') { dist = ['A','B','C','D','–'].map(o => { const c = DATA.filter(p => (p.jawab[q.id]||'–') === o).length;
+      return `<span class="${o===KEY[q.id]?'k':''}">${o} ${Math.round(c/DATA.length*100)}%</span>`; }).join(''); }
+    else { dist = [...KEY[q.id]].map((k,i) => { const c = DATA.filter(p => (p.jawab[q.id]||'')[i] === k).length;
+      return `<span>${'abcd'[i]} (${k}) ${Math.round(c/DATA.length*100)}%</span>`; }).join(''); }
+    h += `<tr><td><b>${q.id}</b></td><td>${q.topik}. ${esc(BANK.topik[q.topik])}</td><td>${q.level}</td><td><b>${full.toFixed(2)}</b></td><td class="dist">${dist}</td></tr>`;
+  }
+  $('#v-butir').innerHTML = h + '</tbody></table></div>';
+}
+function siswa(){
+  if (!SEL) { $('#v-siswa').innerHTML = '<div class="card">Pilih siswa dari tab <b>Peta</b>.</div>'; return; }
+  const p = SEL, x = hitung(p), T = Object.keys(BANK.topik);
+  const lemah = T.filter(t => x.topik[t] <= 1).map(t => BANK.topik[t]);
+  let h = `<div class="stats"><div class="stat"><b>${x.nilai100}</b><span>nilai · ${x.total}/70</span></div>
+    ${LV.map(l => `<div class="stat"><b>${x.pct[l].toFixed(0)}%</b><span>${LVN[l]}</span></div>`).join('')}
+    <div class="stat"><b><span class="prof p${x.prof}">P${x.prof}</span></b><span>${PROF[x.prof]}</span></div>
+    <div class="stat"><b>${Math.round((p.durasiDetik||0)/60)}′</b><span>durasi · pindah tab ${p.pelanggaran||0}×</span></div></div>
+    <div class="card" style="margin-bottom:14px"><b>${esc(p.nama)}</b> · ${esc(p.kelas)} · selesai ${esc((p.selesai||'').replace('T',' ').slice(0,16))}<br>
+    ${lemah.length ? 'Topik yang perlu mulai dari nol: <b>' + lemah.map(esc).join(', ') + '</b>' : 'Tidak ada topik dengan skor 0–1.'}
+    ${x.flags.length ? '<br><span class="flag">Bendera tebakan di topik ' + x.flags.join(', ') + '</span>: cek lewat satu pertanyaan lisan.' : ''}</div>
+    <div class="scroll det"><table><thead><tr><th>Soal</th><th>Topik</th><th>Jawaban</th><th>Kunci</th><th>Poin</th></tr></thead><tbody>`;
+  for (const q of BANK.soal) {
+    const a = p.jawab[q.id] || '–', s = x.per[q.id], w = BANK.bobot[q.level];
+    const ans = q.type==='pg' ? a : [...(a==='–'?'....':a)].map((c,i) => `<span class="${c===KEY[q.id][i]?'ok':'no'}">${c==='.'?'·':c}</span>`).join('');
+    h += `<tr><td><b>${q.id}</b>${p.ragu?.includes(q.id)?' <span class="pill" style="background:var(--kuning)">ragu</span>':''}</td><td>${q.topik}. ${esc(BANK.topik[q.topik])}</td><td class="${q.type==='pg'?(s?'ok':'no'):''}">${ans}</td><td>${KEY[q.id]}</td><td><b>${s}</b>/${w}</td></tr>`;
+  }
+  $('#v-siswa').innerHTML = h + '</tbody></table></div>';
+}
+
+// ---------- CSV ----------
+function dl(txt, name, type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([txt],{type})); a.download=name; a.click(); }
+$('#a-csv').onclick = () => {
+  if (!DATA.length) return toast('Belum ada data.', true);
+  const T = Object.keys(BANK.topik), q = s => '"' + String(s ?? '').replace(/"/g,'""') + '"';
+  const head = ['nama','kelas','selesai','durasi_menit','pindah_tab', ...T.map(t=>'T'+t+'_'+BANK.topik[t]), 'K_pct','P_pct','N_pct','bioselmol_35','genevo_35','total_70','nilai_100','profil','bendera_topik', ...BANK.soal.map(s=>s.id+'_jawab'), ...BANK.soal.map(s=>s.id+'_poin')];
+  const rows = DATA.map(p => { const x = hitung(p); return [p.nama, p.kelas, p.selesai, Math.round((p.durasiDetik||0)/60), p.pelanggaran||0, ...T.map(t=>x.topik[t]),
+    ...LV.map(l=>x.pct[l].toFixed(0)), x.klaster[0], x.klaster[1], x.total, x.nilai100, 'P'+x.prof, x.flags.join(' '), ...BANK.soal.map(s=>p.jawab[s.id]||''), ...BANK.soal.map(s=>x.per[s.id])]; });
+  dl('﻿' + [head, ...rows].map(r => r.map(q).join(',')).join('\n'), `peta_${EXID}_${C.sekolah.replace(/\s+/g,'_')}.csv`, 'text/csv');
+};
+</script>
+</body>
+</html>
