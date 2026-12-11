@@ -62,7 +62,7 @@ textarea{width:100%;min-height:120px;border:1px solid var(--line2);border-radius
   <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
     <div><p class="eyebrow" id="a-sub"></p><h1 id="a-judul"></h1></div>
     <div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn ghost" id="a-sheet">Ambil dari Google Sheet</button>
+      <a class="btn ghost" href="index.html" style="text-decoration:none" title="Semua materi terbuka di perangkat ini">Pratinjau materi</a>
       <button class="btn ghost" id="a-csv">Unduh CSV</button>
       <button class="btn ghost" onclick="print()">Cetak</button>
       <button class="iconbtn" id="themeT" title="Mode terang/gelap">◐</button>
@@ -105,12 +105,11 @@ $('#g-buka').onclick = async () => {
     KEY = (await decrypt(enc, PASS)).kunci;
     SIGN = await crypto.subtle.importKey('jwk', await decrypt(await (await fetch('bank/guru.key.json', {cache:'no-cache'})).json(), PASS), {name:'ECDSA', namedCurve:'P-256'}, false, ['sign']);
   } catch(e) { $('#g-err').textContent = BANK ? 'Password salah.' : 'Soal ujian ini belum tersedia.'; return; }
-  sessionStorage.setItem('cbt:pass', PASS);
+  sessionStorage.setItem('cbt:pass', PASS); localStorage.setItem('cbt:guruMode', '1');
   try { DATA = JSON.parse(localStorage.getItem('cbt:guru:'+EXID) || '[]'); } catch(e){ DATA = []; }
   try { ABS = JSON.parse(localStorage.getItem('cbt:guru:absen:'+EXID) || '[]'); } catch(e){ ABS = []; }
   $('#masuk').classList.add('hidden'); $('#app').classList.remove('hidden');
   $('#a-judul').textContent = BANK.judul; $('#a-sub').textContent = C.ujian.find(u=>u.id===EXID).judul + ' · ' + C.sekolah;
-  $('#a-sheet').classList.toggle('hidden', !C.submitUrl);
   VIEW = DATA.length ? 'peta' : 'buka'; draw();
 };
 
@@ -168,14 +167,6 @@ function tambah(list){
   toast(`${n} jawaban masuk` + (beda ? `, ${beda} dari ujian lain diabaikan` : '') + `. Total ${DATA.length} siswa.`);
   draw();
 }
-$('#a-sheet').onclick = async () => {
-  try {
-    const r = await fetch(C.submitUrl + '?exam=' + encodeURIComponent(EXID) + '&key=' + encodeURIComponent(PASS));
-    const j = await r.json(); if (j.error) throw new Error(j.error);
-    tambah(j.rows || []);
-  } catch(e) { toast('Gagal mengambil dari Google Sheet: ' + e.message, true); }
-};
-
 // ---------- tampilan ----------
 const TABS = [['buka','Buka ujian'],['absen','Absensi ujian'],['impor','Impor jawaban'],['ringkas','Ringkasan kelas'],['peta','Peta siswa × topik'],['butir','Analisis butir'],['siswa','Detail siswa']];
 function draw(){
@@ -209,7 +200,7 @@ function absenRows(){
 function absen(){
   const R = absenRows(), L = OPEN(), ids = [...new Set([...L.map(x=>x.o), ...R.map(r=>r.buka)])].sort((a,b)=>b-a);
   if (!ids.length) { $('#v-absen').innerHTML = '<div class="card">Belum ada pembukaan ujian atau jawaban yang masuk.</div>'; return; }
-  let h = `<div class="toolbar noprint"><button class="btn ghost" id="ab-csv">Unduh CSV absensi</button><span class="muted" style="font-size:.85em">Waktu masuk dicatat perangkat siswa saat menekan Mulai. ${C.submitUrl ? 'Siswa yang sudah masuk tetapi belum mengumpulkan ikut tampil setelah Anda menekan Ambil dari Google Sheet.' : 'Tanpa Google Sheet, siswa baru tampil setelah jawabannya diimpor.'}</span></div>`;
+  let h = `<div class="toolbar noprint"><button class="btn ghost" id="ab-csv">Unduh CSV absensi</button><span class="muted" style="font-size:.85em">Waktu masuk dicatat perangkat siswa saat menekan Mulai. Siswa tampil di sini setelah kode atau file jawabannya diimpor.</span></div>`;
   for (const id of ids) { const x = L.find(o => o.o === id), rows = R.filter(r => r.buka === id);
     h += `<h2 style="margin:22px 0 8px">${x ? esc(x.n || 'Tanpa keterangan') : (id ? 'Pembukaan dari perangkat lain' : 'Tanpa tiket')} <span class="muted mono" style="font-size:.7em;font-weight:400">${id ? 'dibuka ' + waktu(id) + (x ? ' · ditutup ' + waktu(x.c) : '') : ''} · ${rows.length} hadir</span></h2>`;
     h += rows.length ? `<div class="scroll"><table><thead><tr><th>#</th><th>Nama</th><th>Kelas</th><th>Masuk</th><th>Setelah dibuka</th><th>Selesai</th><th>Durasi</th><th>Status</th><th>Pindah tab</th></tr></thead><tbody>` + rows.map((r,i) =>

@@ -112,6 +112,22 @@
   .st{grid-template-columns:22px 1fr;}.st .tg{grid-column:2;justify-self:start}
   .dock .btn span.lbl{display:none}
 }
+/* ---------- materi ---------- */
+.sech{font-family:var(--mono);font-size:.7em;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:34px 0 0;background:var(--bg);width:fit-content;padding-right:10px}
+.exrows.mt{margin-top:10px}
+.ex .lock{font-family:var(--mono);font-size:.8em;color:var(--muted);text-align:right}
+#materi{position:fixed;inset:0;background:#0A0D11;color:#E7EBEE;display:flex;flex-direction:column;z-index:25}
+.mbar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #252E38}
+.mbar .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mbar .sp{flex:1}
+.mbar button,.mbar a{background:#141A21;border:1px solid #33404D;color:#E7EBEE;border-radius:8px;padding:7px 12px;font-weight:600;font-size:.85em;text-decoration:none;white-space:nowrap}
+.mstage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;padding:10px;touch-action:pan-y}
+.mstage img{max-width:100%;max-height:100%;border-radius:6px;box-shadow:0 10px 40px #000a;background:#fff;user-select:none;-webkit-user-drag:none}
+.mstage .zone{position:absolute;top:0;bottom:0;width:35%;background:none;border:0}
+.mstage .zone.l{left:0;cursor:w-resize}.mstage .zone.r{right:0;cursor:e-resize}
+.mfoot{display:flex;align-items:center;gap:12px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #252E38}
+.mfoot input[type=range]{flex:1;accent-color:#3DD6A3}
+.mfoot .pg{font-family:var(--mono);font-size:.85em;min-width:64px;text-align:center}
 /* ---------- tinjau ---------- */
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:18px 0}
 .tile{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--surface)}
@@ -134,13 +150,23 @@
     <button class="iconbtn" data-theme-toggle title="Mode terang/gelap">◐</button>
   </div>
   <div class="hero">
-    <p class="eyebrow">Ujian berbasis komputer</p>
-    <h1>Ujian dibuka lewat link dari pengajar.</h1>
+    <p class="eyebrow">OSN Biologi SMA</p>
+    <h1>Ujian dan materi pelatihan.</h1>
     <p class="muted" style="margin:0" id="h-pengajar"></p>
   </div>
-  <div class="exrows" id="exlist"></div>
+  <p class="sech">Ujian</p>
+  <div class="exrows mt" id="exlist"></div>
+  <p class="sech">Materi · Sabtu 19.00–21.00 WIB <span id="gmode"></span></p>
+  <div class="exrows mt" id="mtlist"></div>
   <div class="sys"><span><i class="dot" id="sys-net"></i><span id="sys-net-t">daring</span></span><span><i class="dot" id="sys-store"></i>simpan otomatis aktif</span><span id="sys-clock"></span></div>
  </div>
+</section>
+
+<!-- Materi -->
+<section id="materi" class="hidden">
+  <div class="mbar"><button id="mt-back">← Kembali</button><span class="t" id="mt-judul"></span><span class="sp"></span><button id="mt-pdf">Unduh PDF</button><button id="mt-fs" title="Layar penuh">⛶</button></div>
+  <div class="mstage" id="mt-stage"><img id="mt-img" alt=""><button class="zone l" id="mt-prev" aria-label="Halaman sebelumnya"></button><button class="zone r" id="mt-next" aria-label="Halaman berikutnya"></button></div>
+  <div class="mfoot"><button class="iconbtn" id="mt-p2" style="background:#141A21;border-color:#33404D;color:#E7EBEE">←</button><input type="range" id="mt-range" min="1" value="1"><span class="pg" id="mt-pg"></span><button class="iconbtn" id="mt-n2" style="background:#141A21;border-color:#33404D;color:#E7EBEE">→</button></div>
 </section>
 
 <!-- 2. Data diri -->
@@ -229,11 +255,11 @@
   <h1 id="s-judul">Jawaban tersimpan</h1>
   <div class="card" style="margin-top:18px">
     <p id="s-status" style="margin-top:0"></p>
-    <p class="muted" style="font-size:.85em">Simpan cadangan ini. Kalau pengajar meminta, kirim file jawaban atau salin kode di bawah.</p>
+    <p class="muted" style="font-size:.85em">Jawaban baru sampai ke pengajar setelah kode atau file ini Anda kirim.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
-      <button class="btn" id="s-unduh">Unduh file jawaban</button>
+      <button class="btn primary" id="s-wa">Kirim lewat WhatsApp</button>
       <button class="btn ghost" id="s-salin">Salin kode</button>
-      <button class="btn primary hidden" id="s-ulang">Kirim ulang</button>
+      <button class="btn ghost" id="s-unduh">Unduh file jawaban</button>
     </div>
     <div class="code" id="s-code"></div>
   </div>
@@ -249,7 +275,7 @@ const C = window.CBT_CONFIG;
 const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let EX = null, BANK = null, S = null, tick = null, FILTER = 'semua', ROW = 0;
-const SCREENS = ['home','login','petunjuk','ujian','tinjau','selesai'];
+const SCREENS = ['home','login','petunjuk','ujian','tinjau','selesai','materi'];
 const onScreen = id => !$('#'+id).classList.contains('hidden');
 function show(id){ for (const s of SCREENS) $('#'+s).classList.toggle('hidden', s!==id); window.scrollTo(0,0); }
 $$('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
@@ -287,10 +313,11 @@ function statusUjian(u){ const t = TIK[u.id], now = Date.now();
   if (t) return {k:'tutup', txt:'waktu masuk sudah ditutup'};
   return {k:'tutup', txt:'belum dibuka'}; }
 function drawHome(){
+  drawMateri();
   $('#exlist').innerHTML = C.ujian.map((u,i) => { const st = statusUjian(u); return `<button class="ex ${st.k}" data-ex="${u.id}" ${st.k!=='buka'?'disabled':''}>
     <span class="n">0${i+1}</span><span><span class="j">${esc(u.judul)}</span><br><span class="muted" style="font-size:.88em">${esc(u.sub)}</span></span>
     <span class="go">${st.k==='buka'?'<i class="dot"></i>'+st.txt:'<i class="dot idle"></i><span class="muted">'+st.txt+'</span>'}</span></button>`; }).join('');
-  $$('.ex.buka').forEach(b => b.onclick = async () => {
+  $$('#exlist .ex.buka').forEach(b => b.onclick = async () => {
     EX = C.ujian.find(u => u.id === b.dataset.ex);
     try { BANK = await (await fetch('bank/'+EX.id+'.json', {cache:'no-cache'})).json(); }
     catch(e){ toast('Soal gagal dimuat. Periksa internet lalu coba lagi.', true); return; }
@@ -306,8 +333,53 @@ async function initHome(){
   for (const u of C.ujian) { const tok = localStorage.getItem('cbt:tiket:'+u.id); const t = tok && await verifyTicket(tok); if (t && t.e === u.id) TIK[u.id] = t; }
   drawHome();
 }
-initHome(); addEventListener('hashchange', initHome); setInterval(() => { if (onScreen('home')) drawHome(); }, 15000);
-drawHome();
+
+
+// ---------- materi ----------
+const GURU = () => localStorage.getItem('cbt:guruMode') === '1';
+let MKEYS = null, M = null;
+const tglSesi = ms => new Date(ms).toLocaleDateString('id-ID', {weekday:'short', day:'numeric', month:'short'}) + ' · ' + jam(ms);
+function drawMateri(){
+  const now = Date.now(), J = C.jadwal || []; let nextShown = false;
+  $('#gmode').innerHTML = GURU() ? '· <a href="#" id="gkeluar" style="color:var(--accent)">mode pengajar aktif, klik untuk keluar</a>' : '';
+  if (GURU()) $('#gkeluar').onclick = e => { e.preventDefault(); localStorage.removeItem('cbt:guruMode'); drawHome(); };
+  $('#mtlist').innerHTML = J.map((j,i) => { const t = Date.parse(j.mulai), open = now >= t || GURU(); let right;
+    if (open) right = `<span class="go"><i class="dot"></i>${now >= t ? 'buka materi →' : 'pratinjau →'}</span>`;
+    else { right = `<span class="lock">${!nextShown ? '<span class="pill">berikutnya</span> ' : ''}terbuka ${tglSesi(t)}</span>`; nextShown = true; }
+    return `<button class="ex ${open?'buka':''}" data-m="${j.id}" ${open?'':'disabled'}><span class="n">${String(i+1).padStart(2,'0')}</span><span><span class="j">${esc(j.judul)}</span><br><span class="muted" style="font-size:.88em">${tglSesi(t)}</span></span>${right}</button>`; }).join('');
+  $$('#mtlist .ex.buka').forEach(b => b.onclick = () => openMateri(C.jadwal.find(j => j.id === b.dataset.m)));
+}
+async function buka_(id, file){
+  if (!MKEYS) MKEYS = await (await fetch('materi/kunci.json', {cache:'no-cache'})).json();
+  const raw = new Uint8Array(await (await fetch('materi/'+file)).arrayBuffer());
+  const key = await crypto.subtle.importKey('raw', Uint8Array.from(atob(MKEYS[id].k), c => c.charCodeAt(0)), 'AES-GCM', false, ['decrypt']);
+  return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM', iv: raw.slice(0,12)}, key, raw.slice(12)));
+}
+async function openMateri(j){
+  if (Date.now() < Date.parse(j.mulai) && !GURU()) return;
+  toast('Memuat materi…');
+  try {
+    const buf = await buka_(j.id, j.id+'.bin'), dv = new DataView(buf.buffer), n = dv.getUint32(0, true); let off = 4 + 4*n; const urls = [];
+    for (let i=0;i<n;i++) { const len = dv.getUint32(4+4*i, true); urls.push(URL.createObjectURL(new Blob([buf.subarray(off, off+len)], {type:'image/webp'}))); off += len; }
+    if (M) M.urls.forEach(u => URL.revokeObjectURL(u));
+    M = { j, urls, i: +(localStorage.getItem('cbt:hal:'+j.id) || 0) }; if (M.i >= n) M.i = 0;
+    $('#mt-judul').textContent = 'Sesi ' + (+j.id.slice(1)) + ' · ' + j.judul; $('#mt-range').max = n;
+    show('materi'); mpage(M.i);
+  } catch(e) { toast('Materi gagal dimuat. Periksa internet lalu coba lagi.', true); }
+}
+function mpage(i){ if (!M || i < 0 || i >= M.urls.length) return; M.i = i; $('#mt-img').src = M.urls[i]; $('#mt-range').value = i+1;
+  $('#mt-pg').textContent = (i+1) + ' / ' + M.urls.length; localStorage.setItem('cbt:hal:'+M.j.id, i); }
+$('#mt-prev').onclick = $('#mt-p2').onclick = () => mpage(M.i-1);
+$('#mt-next').onclick = $('#mt-n2').onclick = () => mpage(M.i+1);
+$('#mt-range').oninput = e => mpage(+e.target.value - 1);
+$('#mt-back').onclick = () => { try { document.fullscreenElement && document.exitFullscreen(); } catch(e){} show('home'); drawHome(); };
+$('#mt-fs').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : $('#materi').requestFullscreen(); } catch(e){} };
+$('#mt-pdf').onclick = async () => { toast('Menyiapkan PDF…'); try { const pdf = await buka_(M.j.id, M.j.id+'.pdf.bin'); const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([pdf], {type:'application/pdf'})); a.download = ('Sesi ' + M.j.id.slice(1) + ' - ' + M.j.judul).replace(/[^\w.\- ]+/g,'') + '.pdf'; a.click(); } catch(e) { toast('PDF gagal dimuat.', true); } };
+document.addEventListener('keydown', e => { if (!onScreen('materi')) return; if (e.key==='ArrowRight' || e.key===' ' || e.key==='PageDown') { e.preventDefault(); mpage(M.i+1); }
+  if (e.key==='ArrowLeft' || e.key==='PageUp') { e.preventDefault(); mpage(M.i-1); } if (e.key==='Escape' && !document.fullscreenElement) $('#mt-back').click(); });
+let tx = null; $('#mt-stage').addEventListener('touchstart', e => tx = e.touches[0].clientX, {passive:true});
+$('#mt-stage').addEventListener('touchend', e => { if (tx === null) return; const dx = e.changedTouches[0].clientX - tx; tx = null; if (Math.abs(dx) > 50) mpage(M.i + (dx < 0 ? 1 : -1)); });
 
 // ---------- data diri ----------
 const norm = s => s.trim().replace(/\s+/g,' ');
@@ -337,7 +409,7 @@ $('#p-mulai').onclick = () => {
   for (const b of BANK.bagian) order.push(...shuffle(BANK.soal.filter(q=>q.sec===b.id).map(q=>q.id), r));
   for (const q of BANK.soal) if (q.type==='pg') opsi[q.id] = shuffle(Object.keys(q.opsi), r);
   S = { v:3, exam:EX.id, buka:(TIK[EX.id]||{}).o||0, nama, kelas, mulai:Date.now(), durasi:BANK.durasi_menit*60000, order, opsi, jawab:{}, ragu:{}, coret:{}, warn:{}, idx:0, pelanggaran:0, log:[], submitted:false };
-  save(); startExam(); absen();
+  save(); startExam();
   try { document.documentElement.requestFullscreen?.().catch(()=>{}); } catch(e){}
 };
 let saveT;
@@ -459,28 +531,17 @@ function payload(){
     durasiDetik:Math.round(((S.selesaiAt||Date.now())-S.mulai)/1000), jawab:S.jawab, ragu:Object.keys(S.ragu), pelanggaran:S.pelanggaran, ua:navigator.userAgent.slice(0,120) };
 }
 const encode = o => 'CBT1.' + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
-function absen(){ if (!C.submitUrl) return; try { fetch(C.submitUrl, { method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'},
-  body: JSON.stringify({ v:1, tipe:'absen', exam:S.exam, buka:S.buka||0, nama:S.nama, kelas:S.kelas, mulai:new Date(S.mulai).toISOString() }) }).catch(()=>{}); } catch(e){} }
-async function send(){
-  if (!C.submitUrl) return false;
-  try { await fetch(C.submitUrl, { method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(payload()) }); return true; }
-  catch(e){ return false; }
-}
 async function submit(){
   if (S.submitted) return finish(true);
   clearInterval(tick); S.submitted = true; S.selesaiAt = Date.now(); save();
   try { document.fullscreenElement && document.exitFullscreen(); } catch(e){}
-  S.terkirim = await send(); save(); finish();
+  save(); finish();
 }
 function finish(again){
   clearInterval(tick);
   $('#s-ex').textContent = EX.judul + ' · ' + S.nama + ' · ' + S.kelas;
-  const ok = S.terkirim;
-  $('#s-judul').textContent = ok ? 'Jawaban terkirim' : 'Jawaban tersimpan';
-  $('#s-status').innerHTML = ok ? 'Terima kasih. Jawaban Anda sudah masuk ke pengajar.'
-    : (C.submitUrl ? '<b>Pengiriman belum berhasil</b> (mungkin internet terputus). Tekan <b>Kirim ulang</b>, atau unduh file jawaban dan serahkan ke pengajar.'
-                   : 'Unduh file jawaban di bawah lalu serahkan ke pengajar (lewat WhatsApp atau flashdisk).');
-  $('#s-ulang').classList.toggle('hidden', ok || !C.submitUrl);
+  $('#s-judul').textContent = 'Jawaban tersimpan';
+  $('#s-status').innerHTML = 'Satu langkah lagi: <b>kirim kode jawaban ke pengajar</b> lewat WhatsApp, atau unduh filenya dan serahkan.';
   $('#s-code').textContent = encode(payload());
   if (again) toast('Ujian ini sudah Anda selesaikan.');
   show('selesai');
@@ -489,7 +550,10 @@ $('#s-unduh').onclick = () => { const p=payload(); const a=document.createElemen
   a.href=URL.createObjectURL(new Blob([JSON.stringify(p)],{type:'application/json'}));
   a.download=`${p.exam}_${p.kelas}_${p.nama}.json`.replace(/[^\w.\- ]+/g,'').replace(/\s+/g,'_'); a.click(); };
 $('#s-salin').onclick = async () => { try { await navigator.clipboard.writeText($('#s-code').textContent); toast('Kode disalin.'); } catch(e){ toast('Salin manual dari kotak kode.', true); } };
-$('#s-ulang').onclick = async () => { S.terkirim = await send(); save(); finish(); };
+$('#s-wa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent('Jawaban ' + EX.judul + ' - ' + S.nama + ' (' + S.kelas + ')\n' + $('#s-code').textContent), '_blank', 'noopener');
+
+// ---------- mulai ----------
+drawHome(); initHome(); addEventListener('hashchange', initHome); setInterval(() => { if (onScreen('home')) drawHome(); }, 15000);
 </script>
 </body>
 </html>

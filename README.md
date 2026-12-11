@@ -4,11 +4,11 @@ Ujian berbasis komputer untuk pelatihan OSN Biologi SMA: pre-test, mid-test, pos
 
 - `index.html` — halaman ujian siswa
 - `guru.html` — skor, peta kemampuan siswa × topik, analisis butir, CSV
-- `config.js` — daftar ujian, URL Google Sheet
+- `config.js` — daftar ujian, jadwal sesi
+- `materi/` — slide tiap sesi, terenkripsi
 - `bank/pub.json`, `bank/guru.key.json` — kunci tanda tangan tiket ujian (yang privat terenkripsi password guru)
 - `bank/<ujian>.json` — soal tanpa kunci
 - `bank/<ujian>.kunci.json` — kunci terenkripsi (AES-GCM, PBKDF2 200.000×), hanya terbuka di halaman guru dengan password
-- `apps-script.gs` — penampung jawaban di Google Sheet (opsional)
 
 ## Membuka ujian
 Ujian tidak terjadwal dan tidak dibuka dari file. Pengajar membukanya kapan saja dari panel guru:
@@ -20,11 +20,15 @@ Ujian tidak terjadwal dan tidak dibuka dari file. Pengajar membukanya kapan saja
 Link ditandatangani (ECDSA P-256) dengan kunci privat yang hanya terbuka dengan password guru, jadi siswa tidak bisa membuat link sendiri. Link yang sudah dibagikan tidak bisa dibatalkan.
 
 ## Absensi ujian
-Setiap pembukaan punya daftar hadir sendiri di tab **Absensi ujian**: nama, kelas, waktu masuk, selisih dari waktu dibuka, waktu selesai, durasi, status, dan jumlah pindah tab. Waktu masuk dicatat saat siswa menekan Mulai. Dengan Google Sheet, siswa yang masuk tetapi belum mengumpulkan juga tercatat; tanpa Google Sheet, siswa baru muncul setelah jawabannya diimpor.
+Setiap pembukaan punya daftar hadir sendiri di tab **Absensi ujian**: nama, kelas, waktu masuk, selisih dari waktu dibuka, waktu selesai, durasi, status, dan jumlah pindah tab. Waktu masuk dicatat saat siswa menekan Mulai. Siswa muncul di daftar setelah kode atau file jawabannya diimpor; yang masuk tetapi tidak mengirim jawaban tidak tercatat.
+
+## Materi dan jadwal
+Halaman siswa memuat materi 10 sesi (slide per halaman, bisa diunduh sebagai PDF). Tiap materi terbuka otomatis mulai jam `mulai` di `config.js` → `jadwal`; ubah tanggal atau jam di sana. Setelah masuk ke panel guru, semua materi bisa dipratinjau di perangkat itu.
+
+File di `materi/` terenkripsi supaya tidak bisa dibuka langsung dari repo, tetapi kuncinya ikut dimuat halaman dan pengecekan jadwal memakai jam perangkat. Ini penghalang untuk akses biasa, bukan pengaman: siswa yang paham teknis tetap bisa membuka lebih awal. Untuk membuat ulang file materi: `node tools/materi.mjs FOLDER` (lihat komentar di file itu).
 
 ## Mengumpulkan jawaban
-- **Dengan Google Sheet (disarankan):** ikuti petunjuk di `apps-script.gs`, lalu tempel URL `/exec` ke `submitUrl`. Di halaman guru, tekan **Ambil dari Google Sheet**.
-- **Tanpa Google Sheet:** siswa mengirim file `.json` atau kode `CBT1.…`, misalnya lewat WhatsApp. Di halaman guru, seret filenya atau tempel kodenya di tab **Impor jawaban**.
+Aplikasi ini tidak memakai server atau layanan luar. Setelah selesai, siswa mengirim kode `CBT1.…` (tombol **Kirim lewat WhatsApp**) atau file `.json`-nya ke pengajar. Di panel guru, tab **Impor jawaban**: tempel satu atau banyak kode sekaligus, atau seret filenya.
 
 Data di halaman guru tersimpan di browser pengajar. Pakai tombol **Cadangkan** sebelum pindah perangkat.
 
