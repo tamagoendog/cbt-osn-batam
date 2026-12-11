@@ -53,7 +53,7 @@ h2{font-family:var(--display);font-size:1.4em;line-height:1.1;margin:0 0 10px;fo
 .tape::before{left:-18px;top:10px;transform:rotate(-36deg)}.tape::after{right:-18px;bottom:10px;transform:rotate(-36deg)}
 [data-theme=dark] .tape::before,[data-theme=dark] .tape::after{background:#6B5D3Acc}
 
-.btn{border:1.5px solid var(--ink);border-radius:var(--rh);padding:9px 18px;font-family:var(--hand);font-size:1.12em;line-height:1.2;background:var(--ink);color:var(--surface);box-shadow:var(--shadow-s);transition:transform .08s,background .15s,box-shadow .12s;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn{border:1.5px solid var(--ink);border-radius:var(--rh);padding:9px 18px;font-family:var(--hand);font-size:1.12em;line-height:1.2;background:var(--ink);color:var(--surface);box-shadow:var(--shadow-s);transition:transform .08s,background .15s,box-shadow .12s;display:inline-flex;align-items:center;gap:8px;justify-content:center;text-decoration:none}
 .btn:hover{transform:translate(-1px,-1px);box-shadow:3px 4px 0 #17120E33}
 .btn:active{transform:translate(1px,1px);box-shadow:none}
 .btn.primary,.btn.kuning{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}

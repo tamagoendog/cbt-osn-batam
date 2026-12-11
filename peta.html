@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Peta Materi 3D · CBT OSN Biologi</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F4ECD6">
+<script>document.documentElement.dataset.theme = localStorage.getItem('cbt:theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&family=Patrick+Hand&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="style.css">
+<style>
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+#cv.drag{cursor:grabbing}#cv.over{cursor:pointer}
+.pbar{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;align-items:flex-start;gap:14px 20px;flex-wrap:wrap;padding:14px 18px 0;pointer-events:none}
+.pbar>*{pointer-events:auto}
+.pt{flex:1 1 260px;min-width:0;pointer-events:none}
+.pt h1{font-size:clamp(30px,4.6vw,52px);margin:0;line-height:.95}
+.pt p{margin:4px 0 0;color:var(--ink2);font-style:italic;font-size:.95em;max-width:46ch}
+.pctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+.seg{display:inline-flex}
+.seg button,.tg2{height:38px;border:1.5px solid var(--ink);background:var(--surface);font-family:var(--hand);font-size:1.05em;padding:0 12px;box-shadow:var(--shadow-s)}
+.seg button+button{border-left:0}
+.seg button:first-child{border-radius:5px 0 0 7px}.seg button:last-child{border-radius:0 7px 5px 0}
+.tg2{border-radius:var(--rh)}
+.seg button[aria-pressed=true],.tg2[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+.cari{height:38px;width:170px;border:1.5px solid var(--ink);border-radius:var(--rh2);background:var(--surface);padding:0 12px;font-family:var(--hand);font-size:1.05em;box-shadow:var(--shadow-s)}
+.cari:focus{outline:none;border-color:var(--accent)}
+.back{height:38px;padding:0 14px}
+#kartu{position:fixed;right:18px;top:130px;width:min(360px,calc(100% - 36px));max-height:calc(100% - 210px);overflow:auto;z-index:6;padding:18px 20px 18px;overscroll-behavior:contain;transform:rotate(.3deg)}
+#kartu .x{position:absolute;right:6px;top:4px;width:36px;height:36px;border:0;background:none;font-size:24px;color:var(--muted);font-family:var(--display)}
+#kartu .x:hover{color:var(--red)}
+.kchip{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-size:.7em;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#F2DC6E;background:var(--c);padding:4px 10px 3px;border-radius:2px 5px 3px 5px}
+.kchip.c3{color:#FFFBE8}
+#kartu h2{font-size:1.65em;margin:10px 0 6px;padding-right:20px;text-wrap:balance}
+#kartu h2::first-letter{font-size:1.2em}
+#kartu .d{margin:0;line-height:1.5}
+#kartu h3{font-family:var(--display);font-size:.7em;letter-spacing:.14em;text-transform:uppercase;font-weight:700;margin:18px 0 8px;display:flex;align-items:center;gap:8px}
+#kartu h3 i{width:22px;height:3px;border-radius:2px;display:inline-block}
+.klist{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:7px}
+.klist button{display:block;width:100%;text-align:left;border:1.2px solid var(--line2);background:var(--surface2);border-radius:var(--rh);padding:7px 10px;line-height:1.3}
+.klist button:hover{border-color:var(--ink);background:var(--surface)}
+.klist b{font-family:var(--display);font-weight:700;display:block}
+.klist b small{font-family:var(--hand);font-weight:400;color:var(--muted);font-size:.85em;margin-left:4px}
+.klist span{font-size:.86em;color:var(--ink2)}
+.kosong{font-family:var(--hand);color:var(--muted);font-size:1.02em}
+.kaksi{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.kaksi .btn{flex:1 1 auto;white-space:normal;text-align:center}
+.kjalur{font-family:var(--hand);font-size:1.02em;color:var(--ink2);margin:12px 0 0;padding:8px 10px;border:1.5px dashed var(--line2);border-radius:var(--rh)}
+.lgd{position:fixed;left:18px;bottom:18px;z-index:4;display:grid;grid-template-columns:auto auto;gap:4px 14px;padding:10px 14px;background:color-mix(in srgb,var(--surface) 92%,transparent);border:1.5px solid var(--ink);border-radius:var(--rh);box-shadow:var(--shadow-s);font-family:var(--hand);font-size:.98em;transform:rotate(-.4deg);pointer-events:none}
+.lgd span{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.lgd svg{width:26px;height:14px;flex:none}
+.hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) rotate(-.4deg);z-index:4;font-family:var(--hand);font-size:1.02em;padding:5px 14px;background:var(--surface);border:1.5px solid var(--ink);border-radius:var(--rh);box-shadow:var(--shadow-s);white-space:nowrap;pointer-events:none;transition:opacity .6s}
+.hint.gone{opacity:0}
+.zoom{position:fixed;right:18px;bottom:18px;z-index:4;display:flex;flex-direction:column}
+.zoom button{width:40px;height:40px;border:1.5px solid var(--ink);background:var(--surface);font-family:var(--display);font-size:1.3em;box-shadow:var(--shadow-s)}
+.zoom button+button{border-top:0}
+.zoom button:first-child{border-radius:6px 7px 0 0}.zoom button:last-child{border-radius:0 0 7px 6px}
+.zoom button:hover{background:var(--amber-bg);color:#17120E}
+.sig{position:fixed;right:70px;bottom:22px;z-index:3;pointer-events:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:760px){
+  .pbar{padding:10px 10px 0;gap:8px}
+  .pt p,.pt .eyebrow{display:none}
+  .pt{flex:1 1 auto}
+  .pctl{justify-content:flex-start;gap:6px;width:100%}
+  .cari{width:auto;flex:1;min-width:110px}
+  .seg button,.tg2{padding:0 9px;font-size:1em}
+  #kartu{left:10px;right:10px;top:auto;bottom:10px;width:auto;max-height:52%;transform:none;border-radius:14px 16px 5px 6px/16px 14px 6px 5px}
+  .lgd,.sig{display:none}
+  .hint{bottom:14px;white-space:normal;text-align:center;width:max-content;max-width:calc(100% - 28px)}
+  .zoom{bottom:auto;top:50%;transform:translateY(-50%);right:10px}
+  #kartu:not(.hidden)~.zoom{display:none}
+}
+</style>
+</head>
+<body>
+<canvas id="cv" tabindex="0" aria-label="Peta tiga dimensi kaitan antar materi. Seret untuk memutar, gulir atau cubit untuk zoom, klik simpul untuk membaca kaitannya. Daftar yang sama tersedia lewat kotak cari."></canvas>
+
+<header class="pbar">
+  <a class="btn ghost back" href="index.html">← Beranda</a>
+  <div class="pt">
+    <span class="eyebrow" id="p-key">peta 3D · kaitan antar materi</span>
+    <h1>Peta <em>kaitan</em> materi</h1>
+    <p>Dua untai: Bioselmol dan Genevo. Tiap konsep menempel pada bab-nya; garis menunjukkan apa yang perlu dipahami dulu.</p>
+  </div>
+  <div class="pctl">
+    <div class="seg" role="group" aria-label="Pilih kelompok">
+      <button data-k="-1" aria-pressed="true">Semua</button><button data-k="0" aria-pressed="false">Bioselmol</button><button data-k="1" aria-pressed="false">Genevo</button>
+    </div>
+    <button class="tg2" id="t-konsep" aria-pressed="true" title="Tampilkan konsep (K)">Konsep</button>
+    <button class="tg2" id="t-putar" aria-pressed="true" title="Putar otomatis (spasi)">Putar</button>
+    <input class="cari" id="cari" list="dl" placeholder="cari konsep…" aria-label="Cari konsep atau bab"><datalist id="dl"></datalist>
+    <button class="iconbtn" data-theme-toggle title="Mode terang/gelap" aria-label="Mode terang/gelap"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10 2.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/></svg></button>
+  </div>
+</header>
+
+<aside id="kartu" class="card hidden" aria-live="polite"></aside>
+
+<div class="lgd" aria-hidden="true">
+  <span><svg viewBox="0 0 26 14"><circle cx="13" cy="7" r="6" fill="#1420B4"/></svg>bab</span>
+  <span><svg viewBox="0 0 26 14"><circle cx="13" cy="7" r="4.5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.6"/></svg>konsep</span>
+  <span><svg viewBox="0 0 26 14"><path d="M1 7h24" stroke="var(--red)" stroke-width="2.4"/></svg>perlu dipahami dulu</span>
+  <span><svg viewBox="0 0 26 14"><path d="M1 7h24" stroke="var(--accent)" stroke-width="2.4"/></svg>dipakai lagi di</span>
+</div>
+<div class="hint" id="hint">seret untuk memutar · gulir atau cubit untuk zoom · klik simpul</div>
+<div class="zoom"><button id="z-in" aria-label="Perbesar">+</button><button id="z-out" aria-label="Perkecil">−</button><button id="z-fit" aria-label="Lihat semua" title="Lihat semua (Esc)">⤢</button></div>
+<span class="sig">dirancang tamagoendogg</span>
+
+<script src="config.js"></script>
+<script>
+const C = window.CBT_CONFIG, $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---------- isi peta: konsep per bab dan kaitannya ----------
+const WARNA = ['#1420B4','#C8141E','#0A5F14','#17120E','#4646C8'];
+const KLASTER = ['Bioselmol','Genevo'];
+const BAB = C.jadwal.map((j,i) => ({ id:'b'+(i+1), no:i+1, sid:j.id, t:j.judul, mulai:Date.parse(j.mulai), c:i<5?0:1, w:WARNA[i%5], bab:true }));
+const KONSEP = [
+  ['1a',1,'Air dan ikatan hidrogen','Polaritas air memberi kohesi, kapasitas panas tinggi, dan sifat pelarut; dasar efek hidrofobik.'],
+  ['1b',1,'Karbohidrat dan lipid','Monosakarida bergabung lewat ikatan glikosidik; fosfolipid amfipatik; lemak sebagai cadangan energi.'],
+  ['1c',1,'Protein dan strukturnya','Asam amino diikat ikatan peptida; struktur primer sampai kuaterner menentukan fungsi.'],
+  ['1d',1,'Asam nukleat','Nukleotida diikat fosfodiester; DNA antiparalel dengan pasangan basa A–T dan G–C.'],
+  ['1e',1,'Enzim dan kinetika','Energi aktivasi, Km dan Vmax (Michaelis–Menten), inhibisi kompetitif dan nonkompetitif.'],
+  ['2a',2,'Membran dan transpor','Model mosaik fluida, difusi, osmosis dan potensial air, transpor aktif dan pompa.'],
+  ['2b',2,'Organel dan endomembran','RE, Golgi, lisosom, dan jalur protein sekresi; mitokondria dan kloroplas.'],
+  ['2c',2,'Sitoskeleton','Mikrotubulus, mikrofilamen, dan filamen intermediet untuk bentuk, gerak, dan pembelahan sel.'],
+  ['2d',2,'Prokariot, eukariot, endosimbiosis','Beda struktur sel, dan asal mitokondria serta kloroplas dari bakteri yang ditelan sel inang.'],
+  ['3a',3,'Energi bebas dan ATP','ΔG, reaksi eksergonik dan endergonik, serta ATP sebagai penghubung reaksi.'],
+  ['3b',3,'Glikolisis dan siklus Krebs','Oksidasi glukosa menghasilkan ATP, NADH, dan FADH₂ di sitosol dan matriks mitokondria.'],
+  ['3c',3,'Transpor elektron dan kemiosmosis','Elektron mengalir ke O₂, proton dipompa, ATP sintase memakai gradien proton.'],
+  ['3d',3,'Fotosintesis','Reaksi terang membuat ATP dan NADPH; siklus Calvin memfiksasi CO₂ lewat Rubisco; jalur C4 dan CAM.'],
+  ['4a',4,'Replikasi DNA','Semikonservatif; helikase, primase, DNA polimerase, fragmen Okazaki, dan ligase.'],
+  ['4b',4,'Transkripsi dan pemrosesan RNA','RNA polimerase membaca untai cetakan 3′→5′; tudung, ekor poli-A, dan splicing.'],
+  ['4c',4,'Translasi dan kode genetik','Kodon dibaca ribosom dengan bantuan tRNA; kode triplet yang redundan.'],
+  ['4d',4,'Regulasi ekspresi gen','Operon lac dan trp pada bakteri; faktor transkripsi dan kromatin pada eukariot.'],
+  ['4e',4,'Mutasi','Mutasi titik dan pergeseran kerangka baca, serta akibatnya pada protein.'],
+  ['5a',5,'Siklus sel dan mitosis','Fase G1, S, G2, M; tahapan mitosis dan sitokinesis.'],
+  ['5b',5,'Kendali siklus sel dan kanker','Siklin–CDK dan titik periksa; proto-onkogen dan gen penekan tumor.'],
+  ['5c',5,'Transduksi sinyal','Reseptor, pembawa pesan kedua, dan kaskade kinase yang memperkuat sinyal.'],
+  ['5d',5,'Teknik biologi molekuler','PCR, elektroforesis gel, enzim restriksi, kloning, dan sekuensing.'],
+  ['6a',6,'Meiosis dan pindah silang','Dua pembelahan, sinapsis kromosom homolog, pindah silang, dan asortasi bebas.'],
+  ['6b',6,'Hukum Mendel','Segregasi dan asortasi bebas; genotipe, fenotipe, dominan dan resesif.'],
+  ['6c',6,'Peluang dan persilangan','Aturan perkalian dan penjumlahan; dihibrid 9:3:3:1 dan uji silang.'],
+  ['6d',6,'Interaksi gen','Dominansi tak penuh, kodominansi, alel ganda, epistasis, dan pewarisan poligenik.'],
+  ['7a',7,'Pautan dan peta genetik','Gen pada kromosom yang sama; frekuensi rekombinasi sebagai jarak peta (cM).'],
+  ['7b',7,'Pewarisan terpaut seks','Gen pada kromosom X; laki-laki hemizigot sehingga sifat resesif lebih sering tampak.'],
+  ['7c',7,'Analisis silsilah','Menentukan pola autosom atau terpaut-X, dominan atau resesif, dan menghitung peluang anak.'],
+  ['7d',7,'Kelainan kromosom','Nondisjungsi dan aneuploidi (Down, Turner, Klinefelter); perubahan struktur kromosom.'],
+  ['8a',8,'Hardy–Weinberg','p² + 2pq + q² = 1; syarat keseimbangan dan menghitung frekuensi pembawa.'],
+  ['8b',8,'Gaya evolusi','Mutasi, aliran gen, pergeseran genetik, perkawinan tak acak, dan seleksi mengubah frekuensi alel.'],
+  ['8c',8,'Seleksi dan kebugaran','Kebugaran relatif; seleksi direksional, stabilisasi, dan disruptif.'],
+  ['9a',9,'Bukti evolusi','Fosil, anatomi perbandingan, embriologi, biogeografi, dan data molekuler.'],
+  ['9b',9,'Konsep spesies dan isolasi','Konsep spesies biologis; isolasi reproduksi prazigot dan pascazigot.'],
+  ['9c',9,'Spesiasi','Alopatrik dan simpatrik; poliploidi pada tumbuhan; zona hibrid.'],
+  ['10a',10,'Membaca pohon filogenetik','Simpul, takson saudara, kelompok monofiletik, parafiletik, dan polifiletik.'],
+  ['10b',10,'Menyusun pohon','Karakter turunan bersama, parsimoni, dan pengakaran dengan kelompok luar.'],
+  ['10c',10,'Jam molekuler','Laju substitusi sekuens untuk memperkirakan waktu percabangan.'],
+  ['10d',10,'Homologi dan homoplasi','Kemiripan karena nenek moyang bersama, dibandingkan evolusi konvergen.']
+].map(([id,b,t,d]) => ({ id, b, t, d }));
+// [dari, ke, alasan]: "dari" perlu dipahami sebelum "ke"
+const KAIT = [
+  ['1a','2a','Polaritas air dan efek hidrofobik membuat fosfolipid membentuk lapisan ganda; osmosis adalah gerak air.'],
+  ['1b','2a','Fosfolipid dan kolesterol adalah bahan penyusun membran.'],
+  ['1c','1e','Enzim adalah protein: bentuk sisi aktif ditentukan lipatan rantai asam amino.'],
+  ['1c','2a','Protein kanal dan pompa membawa zat melintasi membran.'],
+  ['1d','4a','Pasangan basa dan arah antiparalel menjelaskan cara DNA disalin.'],
+  ['1c','4c','Translasi merangkai asam amino lewat ikatan peptida.'],
+  ['1e','3b','Tiap tahap glikolisis dan siklus Krebs dikatalisis enzim dan diatur lewat inhibisi umpan balik.'],
+  ['1b','3b','Glukosa adalah bahan bakar respirasi.'],
+  ['3a','3b','ΔG dan ATP menjelaskan mengapa oksidasi glukosa melepas energi yang bisa dipakai.'],
+  ['2b','3c','Membran dalam mitokondria dan membran tilakoid adalah tempat kemiosmosis.'],
+  ['2a','3c','Gradien proton adalah soal transpor melintasi membran.'],
+  ['3b','3c','NADH dan FADH₂ dari siklus Krebs memberi elektron ke rantai transpor.'],
+  ['3c','3d','Reaksi terang memakai rantai transpor elektron dan ATP sintase dengan prinsip yang sama.'],
+  ['2d','2b','Mitokondria dan kloroplas berasal dari endosimbiosis.'],
+  ['2b','4c','Ribosom di RE kasar membuat protein yang akan disekresikan.'],
+  ['4a','4b','Transkripsi memakai aturan pasangan basa yang sama dengan replikasi.'],
+  ['4b','4c','mRNA hasil transkripsi dibaca ribosom.'],
+  ['4b','4d','Regulasi paling sering terjadi di awal transkripsi.'],
+  ['4c','4e','Kode genetik menentukan akibat mutasi: diam, salah arti, atau tanpa arti.'],
+  ['4a','5a','DNA disalin pada fase S.'],
+  ['2c','5a','Gelendong mikrotubulus menarik kromatid saat mitosis.'],
+  ['5a','5b','Titik periksa mengawasi tiap fase siklus sel.'],
+  ['4e','5b','Mutasi pada proto-onkogen dan gen penekan tumor memicu kanker.'],
+  ['5c','5b','Sinyal faktor pertumbuhan mendorong sel masuk ke siklus.'],
+  ['4d','5c','Banyak jalur sinyal berakhir dengan mengubah ekspresi gen.'],
+  ['3a','5c','Kinase memindahkan fosfat dari ATP untuk meneruskan sinyal.'],
+  ['4a','5d','PCR meniru replikasi DNA di dalam tabung reaksi.'],
+  ['1d','5d','Elektroforesis memisahkan DNA menurut ukuran karena gugus fosfatnya bermuatan negatif.'],
+  ['5a','6a','Meiosis dipahami dengan membandingkannya dengan mitosis: dua pembelahan, hasil haploid.'],
+  ['6a','6b','Pemisahan kromosom homolog adalah dasar fisik hukum segregasi dan asortasi bebas.'],
+  ['6b','6c','Hukum Mendel diterjemahkan menjadi perhitungan peluang.'],
+  ['6b','6d','Interaksi gen adalah perluasan pola Mendel.'],
+  ['6a','7a','Pindah silang menghasilkan gamet rekombinan.'],
+  ['6c','7a','Uji silang dipakai untuk menghitung frekuensi rekombinasi.'],
+  ['6b','7b','Pewarisan terpaut-X mengikuti segregasi kromosom seks.'],
+  ['6c','7c','Peluang anak dalam silsilah dihitung dengan aturan peluang.'],
+  ['7b','7c','Silsilah dipakai untuk membedakan pola autosom dan terpaut-X.'],
+  ['6a','7d','Nondisjungsi adalah kesalahan pemisahan kromosom saat meiosis.'],
+  ['6b','8a','Hardy–Weinberg adalah hukum Mendel pada tingkat populasi.'],
+  ['6c','8a','Frekuensi genotipe dihitung dengan aturan perkalian peluang.'],
+  ['8a','8b','Penyimpangan dari Hardy–Weinberg menandakan gaya evolusi sedang bekerja.'],
+  ['4e','8b','Mutasi adalah sumber variasi baru.'],
+  ['8b','8c','Seleksi alam adalah satu-satunya gaya yang menghasilkan adaptasi.'],
+  ['8b','9c','Isolasi geografis dan pergeseran genetik memisahkan kolam gen.'],
+  ['9b','9c','Spesiasi terjadi saat isolasi reproduksi terbentuk.'],
+  ['7d','9c','Poliploidi dapat langsung membentuk spesies baru pada tumbuhan.'],
+  ['8c','9a','Seleksi menjelaskan pola adaptasi yang terlihat pada bukti evolusi.'],
+  ['9a','10d','Struktur homolog adalah bukti nenek moyang bersama.'],
+  ['9c','10a','Tiap percabangan pada pohon adalah satu peristiwa spesiasi.'],
+  ['10d','10b','Hanya karakter homolog yang sah untuk menyusun pohon.'],
+  ['10a','10b','Membaca pohon dulu, baru menyusunnya.'],
+  ['2d','10a','Pohon gen menunjukkan mitokondria dan kloroplas berkerabat dengan bakteri.'],
+  ['4e','10c','Laju mutasi netral menjadi detak jam molekuler.'],
+  ['1d','10c','Jam molekuler membandingkan sekuens DNA dan protein antarspesies.'],
+  ['5d','10c','Sekuensing menyediakan data untuk pohon molekuler.']
+].map(([a,b,why]) => ({ a, b, why }));
+
+const NODES = [...BAB, ...KONSEP], BY = {};
+for (const n of NODES) { BY[n.id] = n; n.in = []; n.out = []; }
+for (const L of KAIT) { L.A = BY[L.a]; L.B = BY[L.b]; L.A.out.push(L); L.B.in.push(L); }
+for (const k of KONSEP) { k.B = BAB[k.b-1]; k.c = k.B.c; k.w = k.B.w; }
+for (const b of BAB) b.ks = KONSEP.filter(k => k.b === b.no);
+// kaitan antar bab, dijumlahkan dari kaitan konsep
+const BB = {};
+for (const L of KAIT) if (L.A.b !== L.B.b) { const key = L.A.b+'-'+L.B.b; (BB[key] = BB[key] || { A:BAB[L.A.b-1], B:BAB[L.B.b-1], n:0 }).n++; }
+const BABKAIT = Object.values(BB);
+
+// ---------- tata letak: heliks ganda, satu untai per kelompok ----------
+const R = 3.4, H = 2.25, TW = 1.18;
+const heliks = (c, t) => { const th = t*TW + c*Math.PI; return [R*Math.cos(th), (t-2)*H, R*Math.sin(th)]; };
+for (const b of BAB) { const j = (b.no-1)%5; b.p = heliks(b.c, j); b.th = j*TW + b.c*Math.PI; }
+for (const b of BAB) b.ks.forEach((k, m) => { const n = b.ks.length, ph = m/n*Math.PI*2 + .5 + b.no*.3, u = [Math.cos(b.th),0,Math.sin(b.th)], v = [-Math.sin(b.th),0,Math.cos(b.th)];
+  k.p = [0,1,2].map(i => b.p[i] + u[i]*.95 + v[i]*1.35*Math.cos(ph) + (i===1 ? 1.05*Math.sin(ph) : 0)); });
+const add = (a,b,s=1) => [a[0]+b[0]*s, a[1]+b[1]*s, a[2]+b[2]*s];
+// lengkung kaitan: titik tengah didorong menjauhi sumbu heliks
+function lengkung(A, B){ const m = [(A[0]+B[0])/2, (A[1]+B[1])/2, (A[2]+B[2])/2], d = Math.hypot(A[0]-B[0], A[1]-B[1], A[2]-B[2]);
+  const r = Math.hypot(m[0], m[2]) || 1, push = .35 + d*.16; const ctl = [m[0] + m[0]/r*push, m[1], m[2] + m[2]/r*push];
+  const pts = []; for (let i=0;i<=14;i++) { const t = i/14, a = (1-t)*(1-t), b = 2*t*(1-t), c = t*t; pts.push([a*A[0]+b*ctl[0]+c*B[0], a*A[1]+b*ctl[1]+c*B[1], a*A[2]+b*ctl[2]+c*B[2]]); } return pts; }
+for (const L of KAIT) L.pts = lengkung(L.A.p, L.B.p);
+for (const L of BABKAIT) L.pts = lengkung(L.A.p, L.B.p);
+const UNTAI = [0,1].map(c => { const pts = []; for (let t=-.55; t<=4.56; t+=.07) pts.push(heliks(c, t)); return pts; });
+
+// ---------- kamera ----------
+const cv = $('#cv'), g = cv.getContext('2d');
+let W = 0, Hh = 0, DPR = 1, F = 1;
+const RM = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const JAUH = 23;
+const cam = { yaw:-.5, pitch:.16, dist:JAUH, t:[0,0,0], gt:[0,0,0], gd:JAUH };
+let putar = !RM, konsep = true, KL = -1, HOVER = null, SEL = null, dirty = true, lastT = 0;
+function ukur(){ DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; Hh = innerHeight; cv.width = W*DPR; cv.height = Hh*DPR; F = Math.min(Hh*1.28, W*1.55); dirty = true; }
+addEventListener('resize', ukur); ukur();
+function proj(p){ const x = p[0]-cam.t[0], y = p[1]-cam.t[1], z = p[2]-cam.t[2], cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const x1 = x*cy + z*sy, z1 = -x*sy + z*cy, y2 = y*cp - z1*sp, z2 = y*sp + z1*cp, zz = Math.max(.6, z2 + cam.dist), s = F/zz;
+  return { x: W/2 + x1*s, y: Hh/2 + (W > 760 ? 58 : 70) - y2*s, z: zz, s }; }
+
+// ---------- warna tema ----------
+let T = {};
+function tema(){ const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+  T = { ink:v('--ink'), paper:v('--surface'), bg:v('--bg'), muted:v('--muted'), red:v('--red'), blue:v('--accent'), line:v('--line2'), dark: document.documentElement.dataset.theme === 'dark' }; dirty = true; }
+tema();
+
+// ---------- sorotan ----------
+function telusur(n, arah){ const set = new Set(), st = [n]; while (st.length) { const x = st.pop(); for (const L of x[arah]) { const y = arah==='in' ? L.A : L.B; if (!set.has(y)) { set.add(y); st.push(y); } } } return set; }
+let FOK = null; // {semua:Set, dulu:Set, lanjut:Set, link:Map}
+function hitungFokus(){
+  const n = SEL || HOVER; if (!n) { FOK = null; return; }
+  const semua = new Set([n]), dulu = new Set(), lanjut = new Set(), link = new Map();
+  if (n.bab) { for (const k of n.ks) { semua.add(k); for (const L of k.in) if (L.A.b !== n.no) { dulu.add(L.A); link.set(L,'in'); } for (const L of k.out) if (L.B.b !== n.no) { lanjut.add(L.B); link.set(L,'out'); } }
+    for (const L of KAIT) if (L.A.b === n.no && L.B.b === n.no) link.set(L,'own'); }
+  else if (SEL === n) { for (const x of telusur(n,'in')) dulu.add(x); for (const x of telusur(n,'out')) lanjut.add(x);
+    for (const L of KAIT) { if (dulu.has(L.B) || L.B === n) { if (dulu.has(L.A)) link.set(L,'in'); } if (lanjut.has(L.A) || L.A === n) { if (lanjut.has(L.B)) link.set(L,'out'); } } }
+  else { for (const L of n.in) { dulu.add(L.A); link.set(L,'in'); } for (const L of n.out) { lanjut.add(L.B); link.set(L,'out'); } }
+  for (const x of dulu) semua.add(x); for (const x of lanjut) semua.add(x);
+  for (const x of [...semua]) if (!x.bab) semua.add(x.B);
+  FOK = { semua, dulu, lanjut, link, n0: n };
+}
+const kelihatan = n => KL < 0 || n.c === KL;
+
+// ---------- gambar ----------
+function rgba(hex, a){ if (hex.startsWith('#') && hex.length === 7) return `rgba(${parseInt(hex.slice(1,3),16)},${parseInt(hex.slice(3,5),16)},${parseInt(hex.slice(5,7),16)},${a})`; return hex; }
+function draw(){
+  g.setTransform(DPR,0,0,DPR,0,0); g.clearRect(0,0,W,Hh);
+  const list = [], s0 = F/cam.dist;
+  const kabut = z => Math.max(.22, Math.min(1, 1 - (z - (cam.dist-5))/12*.75));
+  const garis = (pts, warna, lebar, alpha, dash) => { for (let i=0;i<pts.length-1;i++) { const a = proj(pts[i]), b = proj(pts[i+1]), z = (a.z+b.z)/2;
+    list.push({ z: z+.02, f: () => { g.strokeStyle = rgba(warna, alpha*kabut(z)); g.lineWidth = lebar*(a.s/s0); g.setLineDash(dash ? [6*(a.s/s0), 5*(a.s/s0)] : []); g.beginPath(); g.moveTo(a.x,a.y); g.lineTo(b.x,b.y); g.stroke(); } }); } };
+  // untai heliks
+  UNTAI.forEach((pts, c) => { const on = KL < 0 || KL === c; garis(pts, T.ink, 3.2, on ? (FOK ? .35 : .8) : .12);
+    const top = proj(heliks(c, 4.95)); list.push({ z: top.z, f: () => { g.globalAlpha = on ? kabut(top.z) : .2; g.fillStyle = T.red; g.font = `700 ${Math.max(10, 13*top.s/s0)}px 'Bodoni Moda',serif`; g.textAlign = 'center';
+      g.fillText(KLASTER[c].toUpperCase().split('').join(' '), top.x, top.y); g.globalAlpha = 1; } }); });
+  // jari-jari konsep → bab
+  if (konsep) for (const k of KONSEP) { const on = kelihatan(k), f = FOK ? (FOK.semua.has(k) ? .9 : .08) : .55; garis([k.B.p, k.p], T.dark && k.B.no%5===4 ? T.ink : k.w, 1.4, on ? f : .06); }
+  // kaitan
+  if (konsep) for (const L of KAIT) { const on = kelihatan(L.A) && kelihatan(L.B); let w = T.ink, a = .32, lw = 1.3;
+    if (FOK) { const m = FOK.link.get(L); if (m === 'in') { w = T.red; a = .95; lw = 2.6; } else if (m === 'out') { w = T.blue; a = .95; lw = 2.6; } else if (m === 'own') { a = .6; } else a = .05; }
+    else if (L.A.b !== L.B.b) { w = T.red; a = .45; }
+    garis(L.pts, w, lw, on ? a : .04);
+    if ((FOK && FOK.link.has(L)) ) { const i = 9, p = proj(L.pts[i]), q = proj(L.pts[i+1]); const ang = Math.atan2(q.y-p.y, q.x-p.x), sz = 7*(p.s/s0);
+      list.push({ z: p.z, f: () => { g.fillStyle = w; g.beginPath(); g.moveTo(q.x + Math.cos(ang)*sz, q.y + Math.sin(ang)*sz); g.lineTo(q.x + Math.cos(ang+2.5)*sz, q.y + Math.sin(ang+2.5)*sz); g.lineTo(q.x + Math.cos(ang-2.5)*sz, q.y + Math.sin(ang-2.5)*sz); g.fill(); } }); } }
+  else for (const L of BABKAIT) { const on = kelihatan(L.A) && kelihatan(L.B); let a = .55, w = T.red;
+    if (FOK) { if (L.A === FOK.n0 ) { w = T.blue; a = .95; } else if (L.B === FOK.n0) { a = .95; } else a = .06; }
+    garis(L.pts, w, 1 + L.n*1.1, on ? a : .05); }
+  // simpul
+  const pos = [];
+  for (const n of NODES) { if (!n.bab && !konsep) continue; const p = proj(n.p), on = kelihatan(n), fade = !on ? .12 : FOK ? (FOK.semua.has(n) ? 1 : .14) : 1, kb = kabut(p.z)*fade, sc = p.s/s0;
+    const r = n.bab ? 20*sc : 7.5*sc; pos.push({ n, x:p.x, y:p.y, r, z:p.z, on });
+    const label = n.bab || n === HOVER || n === SEL || (FOK && FOK.semua.has(n)) || (!FOK && p.s > F/15.2);
+    list.push({ z: p.z, f: () => {
+      g.globalAlpha = kb; g.setLineDash([]);
+      if (n.bab) { g.fillStyle = n.w; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill(); g.strokeStyle = T.dark ? T.ink : '#FFFBE8'; g.lineWidth = 1.5*sc; g.beginPath(); g.arc(p.x, p.y, r-3.2*sc, 0, 7); g.stroke();
+        if (n === SEL || n === HOVER) { g.strokeStyle = T.ink; g.lineWidth = 2*sc; g.beginPath(); g.arc(p.x, p.y, r+4*sc, 0, 7); g.stroke(); }
+        g.fillStyle = n.no%5===4 ? '#FFFBE8' : '#F2DC6E'; g.font = `italic 500 ${17*sc}px 'Bodoni Moda',serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n.no).padStart(2,'0'), p.x, p.y+1*sc); }
+      else { const dulu = FOK && FOK.dulu.has(n), lanjut = FOK && FOK.lanjut.has(n);
+        g.fillStyle = dulu ? T.red : lanjut ? T.blue : T.paper; g.strokeStyle = n === SEL ? T.ink : (T.dark && n.B.no%5===4 ? T.ink : n.w); g.lineWidth = (n === SEL || n === HOVER ? 3 : 2)*sc;
+        g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill(); g.stroke();
+        if (n === SEL) { g.strokeStyle = T.red; g.lineWidth = 2*sc; g.beginPath(); g.arc(p.x, p.y, r+5*sc, 0, 7); g.stroke(); } }
+      if (label) { const fs = n.bab ? Math.max(12, 15.5*sc) : Math.max(11.5, 14.5*sc), tx = p.x + r + 6*sc, ty = p.y + (n.bab ? 0 : 1);
+        g.font = n.bab ? `800 ${fs}px 'Bodoni Moda',serif` : `${fs}px 'Patrick Hand',cursive`; g.textAlign = 'left'; g.textBaseline = 'middle';
+        g.lineJoin = 'round'; g.strokeStyle = rgba(T.bg, .92); g.lineWidth = 4.5; g.strokeText(n.t, tx, ty); g.fillStyle = n.bab ? T.ink : (n === SEL ? T.red : T.ink); g.fillText(n.t, tx, ty); }
+      g.globalAlpha = 1; g.textBaseline = 'alphabetic'; } });
+  }
+  list.sort((a,b) => b.z - a.z); for (const it of list) it.f();
+  POS = pos;
+}
+let POS = [];
+
+// ---------- gerak ----------
+function loop(t){
+  const dt = Math.min(50, t - (lastT || t)); lastT = t;
+  if (putar && !drag && !SEL) { cam.yaw += dt*.00012; dirty = true; }
+  for (let i=0;i<3;i++) { const d = cam.gt[i]-cam.t[i]; if (Math.abs(d) > .001) { cam.t[i] += d*.12; dirty = true; } }
+  const dd = cam.gd - cam.dist; if (Math.abs(dd) > .005) { cam.dist += dd*.12; dirty = true; }
+  if (dirty) { draw(); dirty = false; }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+document.fonts && document.fonts.ready.then(() => dirty = true);
+
+function ambil(x, y){ let best = null; for (const p of POS) { if (!p.on) continue; const d = Math.hypot(p.x-x, p.y-y); if (d < p.r + 7 && (!best || p.z < best.z)) best = p; } return best && best.n; }
+let drag = null; const ptr = new Map();
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, {x:e.clientX, y:e.clientY}); drag = { x:e.clientX, y:e.clientY, moved:0 }; cv.classList.add('drag'); sembunyiHint(); });
+cv.addEventListener('pointermove', e => {
+  if (ptr.has(e.pointerId)) { const prev = ptr.get(e.pointerId);
+    if (ptr.size === 2) { const [a, b] = [...ptr.values()], d0 = Math.hypot(a.x-b.x, a.y-b.y); ptr.set(e.pointerId, {x:e.clientX, y:e.clientY}); const [c, d] = [...ptr.values()], d1 = Math.hypot(c.x-d.x, c.y-d.y);
+      if (d0 > 0) zoomKe(cam.gd * d0/d1); drag.moved += 10; return; }
+    const dx = e.clientX - prev.x, dy = e.clientY - prev.y; ptr.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    cam.yaw += dx*.0075; cam.pitch = Math.max(-1.2, Math.min(1.2, cam.pitch + dy*.006)); drag.moved += Math.abs(dx) + Math.abs(dy); dirty = true; return; }
+  const n = ambil(e.clientX, e.clientY); if (n !== HOVER) { HOVER = n; cv.classList.toggle('over', !!n); if (!SEL) hitungFokus(); dirty = true; } });
+function lepas(e){ if (!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId); if (ptr.size) return; cv.classList.remove('drag');
+  if (drag && drag.moved < 6 && e.type === 'pointerup') { const n = ambil(e.clientX, e.clientY); n ? pilih(n) : tutup(); } drag = null; }
+cv.addEventListener('pointerup', lepas); cv.addEventListener('pointercancel', lepas);
+cv.addEventListener('pointerleave', () => { if (HOVER && !ptr.size) { HOVER = null; if (!SEL) hitungFokus(); dirty = true; } });
+cv.addEventListener('wheel', e => { e.preventDefault(); zoomKe(cam.gd * Math.exp(e.deltaY*.0012)); sembunyiHint(); }, {passive:false});
+const zoomKe = d => { cam.gd = Math.max(5, Math.min(38, d)); dirty = true; };
+$('#z-in').onclick = () => zoomKe(cam.gd/1.25); $('#z-out').onclick = () => zoomKe(cam.gd*1.25); $('#z-fit').onclick = () => tutup(true);
+cv.addEventListener('keydown', e => { const k = e.key;
+  if (k === 'ArrowLeft') cam.yaw -= .12; else if (k === 'ArrowRight') cam.yaw += .12; else if (k === 'ArrowUp') cam.pitch = Math.max(-1.2, cam.pitch-.1); else if (k === 'ArrowDown') cam.pitch = Math.min(1.2, cam.pitch+.1);
+  else if (k === '+' || k === '=') zoomKe(cam.gd/1.2); else if (k === '-') zoomKe(cam.gd*1.2); else return; e.preventDefault(); dirty = true; });
+document.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') { if (e.key === 'Escape') e.target.blur(); return; }
+  if (e.key === 'Escape') tutup(true); else if (e.key === ' ' && e.target === cv) { e.preventDefault(); $('#t-putar').click(); } else if (e.key.toLowerCase() === 'k' && !e.ctrlKey && !e.metaKey) $('#t-konsep').click(); });
+let hintT = setTimeout(sembunyiHint, 7000); function sembunyiHint(){ $('#hint').classList.add('gone'); clearTimeout(hintT); }
+
+// ---------- kartu keterangan ----------
+const tgl = ms => new Date(ms).toLocaleDateString('id-ID', {weekday:'short', day:'numeric', month:'short', timeZone:'Asia/Jakarta'});
+const babChip = b => `<span class="kchip ${b.no%5===4?'c3':''}" style="--c:${b.w}">Bab ${String(b.no).padStart(2,'0')} · ${esc(KLASTER[b.c])}</span>`;
+const item = (n, why) => `<li><button data-go="${n.id}"><b>${esc(n.t)}${n.bab ? '' : `<small>bab ${n.b}</small>`}</b>${why ? `<span>${esc(why)}</span>` : ''}</button></li>`;
+const daftar = (arr, kosong) => arr.length ? `<ul class="klist">${arr.join('')}</ul>` : `<p class="kosong">${kosong}</p>`;
+function kartu(n){
+  const k = $('#kartu'), b = n.bab ? n : n.B, buka = Date.now() >= b.mulai;
+  let h = `<button class="x" id="k-x" aria-label="Tutup">×</button>${babChip(b)}<h2>${esc(n.t)}</h2>`;
+  if (n.bab) {
+    const masuk = BABKAIT.filter(L => L.B === n).sort((x,y) => y.n-x.n), keluar = BABKAIT.filter(L => L.A === n).sort((x,y) => y.n-x.n);
+    h += `<p class="d">${n.ks.length} konsep. ${buka ? 'Materinya sudah terbuka.' : 'Materinya terbuka ' + tgl(b.mulai) + ', 19.00 WIB.'}</p>`;
+    h += `<h3>Isi bab</h3>` + daftar(n.ks.map(x => item(x, x.d)), '');
+    h += `<h3><i style="background:var(--red)"></i>Perlu dipahami dulu</h3>` + daftar(masuk.map(L => item(L.A, L.n + ' kaitan konsep')), 'Bab pembuka: tidak butuh bab lain.');
+    h += `<h3><i style="background:var(--accent)"></i>Dipakai lagi di</h3>` + daftar(keluar.map(L => item(L.B, L.n + ' kaitan konsep')), 'Bab penutup rangkaian ini.');
+  } else {
+    const semuaDulu = telusur(n, 'in').size;
+    h += `<p class="d">${esc(n.d)}</p>`;
+    h += `<h3><i style="background:var(--red)"></i>Perlu dipahami dulu</h3>` + daftar(n.in.map(L => item(L.A, L.why)), 'Titik awal: bisa dipelajari langsung.');
+    h += `<h3><i style="background:var(--accent)"></i>Dipakai lagi di</h3>` + daftar(n.out.map(L => item(L.B, L.why)), 'Belum dipakai konsep lain di peta ini.');
+    if (semuaDulu > n.in.length) h += `<p class="kjalur">Jalur prasyarat lengkapnya ${semuaDulu} konsep, ditandai merah di peta.</p>`;
+  }
+  h += `<div class="kaksi"><a class="btn ${buka?'primary':'ghost'}" href="index.html#m=${b.sid}">${buka ? 'Buka materi bab ' + b.no + ' →' : 'Terbuka ' + tgl(b.mulai)}</a>${n.bab ? '' : `<button class="btn ghost" data-go="${b.id}">Lihat bab</button>`}</div>`;
+  k.innerHTML = h; k.classList.remove('hidden'); k.scrollTop = 0;
+  $('#k-x').onclick = () => tutup(true);
+  k.querySelectorAll('[data-go]').forEach(x => x.onclick = () => pilih(BY[x.dataset.go]));
+}
+function pilih(n){
+  if (!n.bab && !konsep) { konsep = true; $('#t-konsep').setAttribute('aria-pressed','true'); }
+  if (!kelihatan(n)) setKL(-1);
+  SEL = n; HOVER = null; hitungFokus(); kartu(n);
+  const lebar = innerWidth > 760, geser = lebar ? 1.5 : 0; // beri ruang untuk kartu di kanan (atau di bawah pada HP)
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+  cam.gt = [n.p[0] + cy*geser, n.p[1] - (lebar ? 0 : 3.4), n.p[2] + sy*geser]; zoomKe(!konsep ? 17 : n.bab ? 12.5 : 10.5); sembunyiHint(); dirty = true;
+}
+function tutup(reset){ SEL = null; hitungFokus(); $('#kartu').classList.add('hidden'); if (reset) { cam.gt = KL < 0 ? [0,0,0] : pusat(KL); zoomKe(KL < 0 ? JAUH : 15); } dirty = true; }
+const pusat = c => { const b = BAB.filter(x => x.c === c); return [0,1,2].map(i => b.reduce((s,x) => s + x.p[i], 0)/b.length*(i===1?1:.5)); };
+
+// ---------- kontrol ----------
+function setKL(v){ KL = v; $$('.seg button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.k === v))); dirty = true; }
+$$('.seg button').forEach(b => b.onclick = () => { setKL(+b.dataset.k); tutup(true); });
+$('#t-konsep').onclick = e => { konsep = !konsep; e.currentTarget.setAttribute('aria-pressed', String(konsep)); if (!konsep && SEL && !SEL.bab) tutup(); hitungFokus(); dirty = true; };
+$('#t-putar').onclick = e => { putar = !putar; e.currentTarget.setAttribute('aria-pressed', String(putar)); };
+$('#t-putar').setAttribute('aria-pressed', String(putar));
+$('#dl').innerHTML = NODES.map(n => `<option value="${esc(n.t)}">${n.bab ? 'Bab ' + n.no : 'bab ' + n.b}</option>`).join('');
+$('#cari').addEventListener('change', e => { const q = e.target.value.trim().toLowerCase(); if (!q) return;
+  const n = NODES.find(x => x.t.toLowerCase() === q) || NODES.find(x => x.t.toLowerCase().includes(q)) || NODES.find(x => !x.bab && x.d.toLowerCase().includes(q));
+  if (n) { pilih(n); e.target.value = ''; e.target.blur(); } else e.target.setCustomValidity('Tidak ketemu'), e.target.reportValidity(), setTimeout(() => e.target.setCustomValidity(''), 1500); });
+$$('[data-theme-toggle]').forEach(b => b.onclick = () => { const t = document.documentElement.dataset.theme==='dark'?'light':'dark'; document.documentElement.dataset.theme=t; localStorage.setItem('cbt:theme',t); tema(); });
+$('#p-key').textContent = `peta 3D · ${BAB.length} bab · ${KONSEP.length} konsep · ${KAIT.length} kaitan`;
+// buka langsung ke satu bab: peta.html#b3 atau #4c
+const awal = location.hash.slice(1); if (BY[awal]) setTimeout(() => pilih(BY[awal]), 300);
+</script>
+</body>
+</html>
