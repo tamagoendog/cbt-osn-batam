@@ -69,7 +69,7 @@ textarea{width:100%;min-height:120px;border:1px solid var(--line2);border-radius
     </div>
   </div>
   <div class="tabs noprint" id="tabs"></div>
-  <div id="v-impor"></div><div id="v-ringkas"></div><div id="v-peta"></div><div id="v-butir"></div><div id="v-siswa"></div>
+  <div id="v-buka"></div><div id="v-absen"></div><div id="v-impor"></div><div id="v-ringkas"></div><div id="v-peta"></div><div id="v-butir"></div><div id="v-siswa"></div>
 </section>
 
 <script src="config.js"></script>
@@ -78,7 +78,10 @@ const C = window.CBT_CONFIG;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(msg, warn){ const t=document.createElement('div'); t.className='toast'+(warn?' warn':''); t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(), 3500); }
-let BANK, KEY, EXID, PASS, DATA = [], VIEW = 'impor', SEL = null, SORT = 'total', DIR = -1, FIND = '';
+let BANK, KEY, EXID, PASS, SIGN, DATA = [], ABS = [], VIEW = 'buka', SEL = null, SORT = 'total', DIR = -1, FIND = '';
+const b64u = { enc: buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'') };
+const OPEN = () => { try { return JSON.parse(localStorage.getItem('cbt:guru:buka:'+EXID) || '[]'); } catch(e){ return []; } };
+const waktu = ms => ms ? new Date(ms).toLocaleString('id-ID', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit', second:'2-digit'}) : '–';
 $('#themeT').onclick = () => { const t = document.documentElement.dataset.theme==='dark'?'light':'dark'; document.documentElement.dataset.theme=t; localStorage.setItem('cbt:theme',t); };
 
 $('#g-ex').innerHTML = C.ujian.map(u => `<option value="${u.id}">${esc(u.judul)} — ${esc(u.sub)}</option>`).join('');
@@ -92,19 +95,23 @@ async function decrypt(enc, pass){
   const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64(enc.iv)}, key, b64(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
 }
+async function tiket(o){ const p = b64u.enc(new TextEncoder().encode(JSON.stringify(o)));
+  const sg = await crypto.subtle.sign({name:'ECDSA', hash:'SHA-256'}, SIGN, new TextEncoder().encode(p)); return p + '.' + b64u.enc(sg); }
 $('#g-buka').onclick = async () => {
   EXID = $('#g-ex').value; PASS = $('#g-pass').value; $('#g-err').textContent = '';
   try {
     BANK = await (await fetch('bank/'+EXID+'.json', {cache:'no-cache'})).json();
     const enc = await (await fetch('bank/'+EXID+'.kunci.json', {cache:'no-cache'})).json();
     KEY = (await decrypt(enc, PASS)).kunci;
+    SIGN = await crypto.subtle.importKey('jwk', await decrypt(await (await fetch('bank/guru.key.json', {cache:'no-cache'})).json(), PASS), {name:'ECDSA', namedCurve:'P-256'}, false, ['sign']);
   } catch(e) { $('#g-err').textContent = BANK ? 'Password salah.' : 'Soal ujian ini belum tersedia.'; return; }
   sessionStorage.setItem('cbt:pass', PASS);
   try { DATA = JSON.parse(localStorage.getItem('cbt:guru:'+EXID) || '[]'); } catch(e){ DATA = []; }
+  try { ABS = JSON.parse(localStorage.getItem('cbt:guru:absen:'+EXID) || '[]'); } catch(e){ ABS = []; }
   $('#masuk').classList.add('hidden'); $('#app').classList.remove('hidden');
   $('#a-judul').textContent = BANK.judul; $('#a-sub').textContent = C.ujian.find(u=>u.id===EXID).judul + ' · ' + C.sekolah;
   $('#a-sheet').classList.toggle('hidden', !C.submitUrl);
-  VIEW = DATA.length ? 'peta' : 'impor'; draw();
+  VIEW = DATA.length ? 'peta' : 'buka'; draw();
 };
 
 // ---------- penilaian ----------
@@ -140,7 +147,7 @@ function heat(v, max){ const r = v/max; return r >= .85 ? 'h4' : r >= .57 ? 'h3'
 // ---------- impor ----------
 function parseAny(txt){
   const out = []; txt = txt.trim(); if (!txt) return out;
-  const push = o => { if (o && o.exam && o.nama && o.jawab) out.push(o); };
+  const push = o => { if (o && o.exam && o.nama && (o.jawab || o.tipe === 'absen')) out.push(o); };
   for (const m of txt.matchAll(/CBT1\.([A-Za-z0-9+/=]+)/g)) { try { push(JSON.parse(decodeURIComponent(escape(atob(m[1]))))); } catch(e){} }
   if (out.length) return out;
   try { const j = JSON.parse(txt); (Array.isArray(j) ? j : [j]).forEach(push); } catch(e){}
@@ -150,12 +157,13 @@ function tambah(list){
   let n = 0, beda = 0;
   for (const p of list) {
     if (p.exam !== EXID) { beda++; continue; }
+    if (p.tipe === 'absen') { if (!ABS.some(a => a.nama===p.nama && a.kelas===p.kelas && a.buka===p.buka)) ABS.push(p); continue; }
     const k = (p.nama+'|'+p.kelas).toLowerCase().replace(/\s+/g,' ');
     const i = DATA.findIndex(d => (d.nama+'|'+d.kelas).toLowerCase().replace(/\s+/g,' ') === k);
     if (i >= 0) { if ((p.selesai||'') >= (DATA[i].selesai||'')) DATA[i] = p; } else DATA.push(p);
     n++;
   }
-  localStorage.setItem('cbt:guru:'+EXID, JSON.stringify(DATA));
+  localStorage.setItem('cbt:guru:'+EXID, JSON.stringify(DATA)); localStorage.setItem('cbt:guru:absen:'+EXID, JSON.stringify(ABS));
   if (n) VIEW = 'peta';
   toast(`${n} jawaban masuk` + (beda ? `, ${beda} dari ujian lain diabaikan` : '') + `. Total ${DATA.length} siswa.`);
   draw();
@@ -169,12 +177,49 @@ $('#a-sheet').onclick = async () => {
 };
 
 // ---------- tampilan ----------
-const TABS = [['impor','Impor jawaban'],['ringkas','Ringkasan kelas'],['peta','Peta siswa × topik'],['butir','Analisis butir'],['siswa','Detail siswa']];
+const TABS = [['buka','Buka ujian'],['absen','Absensi ujian'],['impor','Impor jawaban'],['ringkas','Ringkasan kelas'],['peta','Peta siswa × topik'],['butir','Analisis butir'],['siswa','Detail siswa']];
 function draw(){
   $('#tabs').innerHTML = TABS.map(([k,v]) => `<button data-v="${k}" class="${VIEW===k?'on':''}">${v}${k==='siswa'&&SEL?': '+esc(SEL.nama):''}</button>`).join('');
   $('#tabs').querySelectorAll('button').forEach(b => b.onclick = () => { VIEW = b.dataset.v; draw(); });
   for (const [k] of TABS) $('#v-'+k).classList.toggle('hidden', VIEW !== k);
-  ({impor, ringkas, peta, butir, siswa})[VIEW]();
+  ({buka, absen, impor, ringkas, peta, butir, siswa})[VIEW]();
+}
+function buka(){
+  const L = OPEN().sort((a,b) => b.o - a.o), now = Date.now(), base = location.href.replace(/guru\.html.*$/, '');
+  $('#v-buka').innerHTML = `<div class="card" style="max-width:720px"><h2>Buka ${esc(C.ujian.find(u=>u.id===EXID).judul)} sekarang</h2>
+    <p class="muted" style="margin-top:0">Ujian hanya bisa dimasuki lewat link bertanda tangan yang dibuat di sini. Link berlaku untuk <b>masuk</b> selama jendela waktu yang Anda pilih; siswa yang sudah masuk tetap mengerjakan sampai timernya habis.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+      <div class="field" style="flex:1;min-width:200px;margin:0"><label>Keterangan (opsional)</label><input id="b-label" placeholder="contoh: Kelas XI, Sabtu malam" maxlength="40"></div>
+      <div class="field" style="margin:0"><label>Jendela masuk</label><select id="b-dur"><option value="15">15 menit</option><option value="30" selected>30 menit</option><option value="60">1 jam</option><option value="180">3 jam</option><option value="1440">24 jam</option><option value="10080">7 hari</option></select></div>
+      <button class="btn primary" id="b-buat">Buka ujian</button></div></div>
+  <h2 style="margin:24px 0 10px">Riwayat pembukaan</h2>` + (L.length ? L.map((x,i) => { const aktif = now < x.c; const link = base + '#u=' + x.t;
+    return `<div class="card" style="margin-bottom:10px;padding:14px 16px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="pill ${aktif?'':'tutup'}">${aktif?'aktif':'berakhir'}</span><b>${esc(x.n||'Tanpa keterangan')}</b><span class="muted mono" style="font-size:.85em">dibuka ${waktu(x.o)} · masuk ditutup ${waktu(x.c)}</span></div>
+      ${aktif ? `<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><input readonly class="mono b-link" value="${esc(link)}" style="flex:1;min-width:220px;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;background:var(--surface2);font-size:.8em" onclick="this.select()"><button class="btn ghost" data-copy="${i}">Salin link</button><a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(C.ujian.find(u=>u.id===EXID).judul+' OSN Biologi. Masuk sebelum '+new Date(x.c).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+': '+link)}">Kirim ke WhatsApp</a></div>` : ''}</div>`; }).join('')
+    : '<p class="muted">Belum pernah dibuka.</p>') + `<p class="muted" style="font-size:.85em">Link yang sudah dibagikan tidak bisa dibatalkan, jadi pilih jendela masuk yang pendek. Riwayat ini tersimpan di browser ini.</p>`;
+  $('#b-buat').onclick = async () => { const o = Date.now(), c = o + (+$('#b-dur').value)*60000, n = $('#b-label').value.trim();
+    const t = await tiket({e:EXID, o, c, n}); const all = OPEN(); all.push({o, c, n, t}); localStorage.setItem('cbt:guru:buka:'+EXID, JSON.stringify(all)); toast('Ujian dibuka. Bagikan linknya ke siswa.'); buka(); };
+  $('#v-buka').querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { const v = L[+b.dataset.copy]; try { await navigator.clipboard.writeText(base + '#u=' + v.t); toast('Link disalin.'); } catch(e){ toast('Salin manual dari kotak link.', true); } });
+}
+function absenRows(){
+  const m = new Map(), key = p => (p.buka||0) + '|' + (p.nama+'|'+p.kelas).toLowerCase().replace(/\s+/g,' ');
+  for (const a of ABS) m.set(key(a), {buka:a.buka||0, nama:a.nama, kelas:a.kelas, masuk:Date.parse(a.mulai), selesai:0, durasi:0, tab:'', status:'belum mengumpulkan'});
+  for (const p of DATA) m.set(key(p), {buka:p.buka||0, nama:p.nama, kelas:p.kelas, masuk:Date.parse(p.mulai), selesai:Date.parse(p.selesai), durasi:Math.round((p.durasiDetik||0)/60), tab:p.pelanggaran||0, status:'selesai'});
+  return [...m.values()].sort((a,b) => a.buka - b.buka || a.masuk - b.masuk);
+}
+function absen(){
+  const R = absenRows(), L = OPEN(), ids = [...new Set([...L.map(x=>x.o), ...R.map(r=>r.buka)])].sort((a,b)=>b-a);
+  if (!ids.length) { $('#v-absen').innerHTML = '<div class="card">Belum ada pembukaan ujian atau jawaban yang masuk.</div>'; return; }
+  let h = `<div class="toolbar noprint"><button class="btn ghost" id="ab-csv">Unduh CSV absensi</button><span class="muted" style="font-size:.85em">Waktu masuk dicatat perangkat siswa saat menekan Mulai. ${C.submitUrl ? 'Siswa yang sudah masuk tetapi belum mengumpulkan ikut tampil setelah Anda menekan Ambil dari Google Sheet.' : 'Tanpa Google Sheet, siswa baru tampil setelah jawabannya diimpor.'}</span></div>`;
+  for (const id of ids) { const x = L.find(o => o.o === id), rows = R.filter(r => r.buka === id);
+    h += `<h2 style="margin:22px 0 8px">${x ? esc(x.n || 'Tanpa keterangan') : (id ? 'Pembukaan dari perangkat lain' : 'Tanpa tiket')} <span class="muted mono" style="font-size:.7em;font-weight:400">${id ? 'dibuka ' + waktu(id) + (x ? ' · ditutup ' + waktu(x.c) : '') : ''} · ${rows.length} hadir</span></h2>`;
+    h += rows.length ? `<div class="scroll"><table><thead><tr><th>#</th><th>Nama</th><th>Kelas</th><th>Masuk</th><th>Setelah dibuka</th><th>Selesai</th><th>Durasi</th><th>Status</th><th>Pindah tab</th></tr></thead><tbody>` + rows.map((r,i) =>
+      `<tr><td class="mono">${i+1}</td><td><b>${esc(r.nama)}</b></td><td>${esc(r.kelas)}</td><td class="mono">${waktu(r.masuk)}</td><td class="mono">${id ? '+' + Math.max(0, Math.round((r.masuk-id)/60000)) + '′' : '–'}</td><td class="mono">${waktu(r.selesai)}</td><td class="mono">${r.selesai ? r.durasi + '′' : '–'}</td><td>${r.status==='selesai' ? '<span class="pill">selesai</span>' : '<span class="pill tutup">belum mengumpulkan</span>'}</td><td class="mono">${r.tab}</td></tr>`).join('') + '</tbody></table></div>'
+      : '<p class="muted">Belum ada siswa yang tercatat.</p>';
+  }
+  $('#v-absen').innerHTML = h;
+  $('#ab-csv').onclick = () => { const q = s => '"' + String(s ?? '').replace(/"/g,'""') + '"', iso = ms => ms ? new Date(ms).toISOString() : '';
+    const rows = R.map(r => { const x = L.find(o => o.o === r.buka); return [EXID, x ? x.n : '', iso(r.buka), r.nama, r.kelas, iso(r.masuk), iso(r.selesai), r.selesai ? r.durasi : '', r.status, r.tab]; });
+    dl('\ufeff' + [['ujian','keterangan','dibuka','nama','kelas','masuk','selesai','durasi_menit','status','pindah_tab'], ...rows].map(r => r.map(q).join(',')).join('\n'), `absensi_${EXID}.csv`, 'text/csv'); };
 }
 function impor(){
   $('#v-impor').innerHTML = `<div class="grid3">

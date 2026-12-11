@@ -22,8 +22,8 @@ function doPost(e) {
   lock.waitLock(20000);
   try {
     const d = JSON.parse(e.postData.contents);
-    if (!d || !d.exam || !d.nama || !d.jawab) throw new Error('format');
-    sheet_().appendRow([new Date(), d.exam, String(d.nama).slice(0, 60), String(d.kelas).slice(0, 30), d.selesai,
+    if (!d || !d.exam || !d.nama || !(d.jawab || d.tipe === 'absen')) throw new Error('format');
+    sheet_().appendRow([new Date(), d.tipe === 'absen' ? d.exam + ' (masuk)' : d.exam, String(d.nama).slice(0, 60), String(d.kelas).slice(0, 30), d.selesai,
       Math.round((d.durasiDetik || 0) / 60), d.pelanggaran || 0, JSON.stringify(d).slice(0, 45000)]);
     return ContentService.createTextOutput('ok');
   } finally {
@@ -37,7 +37,7 @@ function doGet(e) {
   const vals = sheet_().getDataRange().getValues().slice(1);
   const rows = [];
   for (const v of vals) {
-    if (e.parameter.exam && v[1] !== e.parameter.exam) continue;
+    if (e.parameter.exam && String(v[1]).replace(' (masuk)', '') !== e.parameter.exam) continue;
     try { rows.push(JSON.parse(v[7])); } catch (err) {}
   }
   return out({ rows });

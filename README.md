@@ -4,17 +4,23 @@ Ujian berbasis komputer untuk pelatihan OSN Biologi SMA: pre-test, mid-test, pos
 
 - `index.html` — halaman ujian siswa
 - `guru.html` — skor, peta kemampuan siswa × topik, analisis butir, CSV
-- `config.js` — buka/tutup ujian, token, URL Google Sheet
+- `config.js` — daftar ujian, URL Google Sheet
+- `bank/pub.json`, `bank/guru.key.json` — kunci tanda tangan tiket ujian (yang privat terenkripsi password guru)
 - `bank/<ujian>.json` — soal tanpa kunci
 - `bank/<ujian>.kunci.json` — kunci terenkripsi (AES-GCM, PBKDF2 200.000×), hanya terbuka di halaman guru dengan password
 - `apps-script.gs` — penampung jawaban di Google Sheet (opsional)
 
-## Hari ujian
-1. Pastikan ujian berstatus `buka` di `config.js` dan beri tahu siswa tokennya.
-2. Siswa membuka link, memilih ujian, mengisi nama, kelas, dan token.
-3. Jawaban tersimpan otomatis di perangkat siswa. Kalau halaman tertutup, siswa masuk lagi dengan nama dan kelas yang sama, dan waktunya tetap berjalan.
-4. Setelah selesai, jawaban terkirim ke Google Sheet (kalau `submitUrl` diisi). Siswa juga selalu bisa mengunduh file jawaban atau menyalin kode `CBT1.…` sebagai cadangan.
-5. Selesai ujian, ubah status ke `tutup`.
+## Membuka ujian
+Ujian tidak terjadwal dan tidak dibuka dari file. Pengajar membukanya kapan saja dari panel guru:
+1. Buka `guru.html`, masuk dengan password, pilih tab **Buka ujian**.
+2. Pilih jendela masuk (misalnya 30 menit), tekan **Buka ujian**, lalu bagikan linknya (ada tombol WhatsApp).
+3. Siswa membuka link itu, mengisi nama dan kelas, lalu menekan Mulai. Setelah jendela masuk lewat, link tidak bisa dipakai masuk lagi; siswa yang sudah masuk tetap mengerjakan sampai timernya habis.
+4. Jawaban tersimpan otomatis di perangkat siswa. Kalau halaman tertutup, siswa membuka link yang sama dan masuk dengan nama dan kelas yang sama.
+
+Link ditandatangani (ECDSA P-256) dengan kunci privat yang hanya terbuka dengan password guru, jadi siswa tidak bisa membuat link sendiri. Link yang sudah dibagikan tidak bisa dibatalkan.
+
+## Absensi ujian
+Setiap pembukaan punya daftar hadir sendiri di tab **Absensi ujian**: nama, kelas, waktu masuk, selisih dari waktu dibuka, waktu selesai, durasi, status, dan jumlah pindah tab. Waktu masuk dicatat saat siswa menekan Mulai. Dengan Google Sheet, siswa yang masuk tetapi belum mengumpulkan juga tercatat; tanpa Google Sheet, siswa baru muncul setelah jawabannya diimpor.
 
 ## Mengumpulkan jawaban
 - **Dengan Google Sheet (disarankan):** ikuti petunjuk di `apps-script.gs`, lalu tempel URL `/exec` ke `submitUrl`. Di halaman guru, tekan **Ambil dari Google Sheet**.
@@ -40,7 +46,7 @@ Sumber soal yang berisi kunci **tidak disimpan di repo ini**. Simpan di komputer
 node tools/build.mjs src/midtest.src.json PASSWORD_GURU
 ```
 
-Perintah itu menghasilkan `bank/midtest.json` dan `bank/midtest.kunci.json`. Unggah keduanya, lalu ubah status di `config.js`.
+Perintah itu menghasilkan `bank/midtest.json` dan `bank/midtest.kunci.json`. Unggah keduanya, lalu buka ujiannya dari panel guru. Kalau password guru diganti, jalankan juga `node tools/keygen.mjs PASSWORD_BARU`.
 
 ## Catatan keamanan
-Token di `config.js` hanya menyaring siswa yang belum diberi tahu, bukan pengaman sungguhan. Kunci jawaban aman selama password guru tidak tersebar. Siswa yang paham teknis bisa membaca soal lebih awal dari `bank/*.json`, jadi unggah soal mid-test dan post-test mendekati hari ujiannya.
+Kunci jawaban dan kunci tiket aman selama password guru tidak tersebar. Jam yang dipakai untuk jendela masuk dan waktu absensi adalah jam perangkat siswa. Siswa yang paham teknis bisa membaca soal lebih awal dari `bank/*.json`, jadi unggah soal mid-test dan post-test mendekati hari ujiannya.

@@ -135,7 +135,7 @@
   </div>
   <div class="hero">
     <p class="eyebrow">Ujian berbasis komputer</p>
-    <h1>Pilih ujian yang dibuka hari ini.</h1>
+    <h1>Ujian dibuka lewat link dari pengajar.</h1>
     <p class="muted" style="margin:0" id="h-pengajar"></p>
   </div>
   <div class="exrows" id="exlist"></div>
@@ -150,7 +150,7 @@
   <div class="card" style="margin-top:18px">
     <div class="field"><label for="f-nama">Nama lengkap</label><input id="f-nama" autocomplete="name" maxlength="60"></div>
     <div class="field"><label for="f-kelas">Kelas</label><input id="f-kelas" placeholder="contoh: XI MIPA 2" maxlength="30"></div>
-    <div class="field"><label for="f-token">Token ujian</label><input id="f-token" class="mono" autocomplete="off" placeholder="dari pengajar" style="text-transform:uppercase;letter-spacing:.15em" maxlength="20"></div>
+    <p class="muted" style="font-size:.85em;margin:0 0 10px">Nama, kelas, dan waktu masuk Anda tercatat sebagai absensi ujian ini.</p>
     <p class="err" id="l-err"></p>
     <div style="display:flex;gap:10px"><button class="btn ghost" data-go="home">Kembali</button><button class="btn primary" id="l-next" style="flex:1">Lanjut</button></div>
   </div>
@@ -271,28 +271,55 @@ setInterval(() => $('#sys-clock').textContent = new Date().toLocaleTimeString('i
 // ---------- beranda ----------
 $('#h-sekolah').textContent = C.sekolah;
 $('#h-pengajar').textContent = 'Pelatihan OSN Biologi SMA · Pengajar: ' + C.pengajar;
-$('#exlist').innerHTML = C.ujian.map((u,i) => `<button class="ex ${u.status}" data-ex="${u.id}" ${u.status!=='buka'?'disabled':''}>
-  <span class="n">0${i+1}</span><span><span class="j">${esc(u.judul)}</span><br><span class="muted" style="font-size:.88em">${esc(u.sub)}</span></span>
-  <span class="go">${u.status==='buka'?'<i class="dot"></i>dibuka →':'<i class="dot idle"></i><span class="muted">belum dibuka</span>'}</span></button>`).join('');
-$$('.ex.buka').forEach(b => b.onclick = async () => {
-  EX = C.ujian.find(u => u.id === b.dataset.ex);
-  try { BANK = await (await fetch('bank/'+EX.id+'.json', {cache:'no-cache'})).json(); }
-  catch(e){ toast('Soal gagal dimuat. Periksa internet lalu coba lagi.', true); return; }
-  $('#l-ex').textContent = $('#p-ex').textContent = EX.judul + ' · ' + BANK.judul;
-  $('#l-err').textContent=''; show('login'); $('#f-nama').focus();
-});
+const b64u = { enc: buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),
+  dec: s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0)) };
+const PUB = fetch('bank/pub.json', {cache:'no-cache'}).then(r => r.json()).then(j => crypto.subtle.importKey('jwk', j, {name:'ECDSA', namedCurve:'P-256'}, false, ['verify']));
+async function verifyTicket(tok){ try { const [p, sg] = tok.split('.');
+  const ok = await crypto.subtle.verify({name:'ECDSA', hash:'SHA-256'}, await PUB, b64u.dec(sg), new TextEncoder().encode(p));
+  return ok ? JSON.parse(new TextDecoder().decode(b64u.dec(p))) : null; } catch(e){ return null; } }
+let TIK = {};
+const jam = ms => new Date(ms).toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+const adaSimpanan = id => { for (let i=0;i<localStorage.length;i++) { const k=localStorage.key(i); if (k.startsWith('cbt:'+id+':')) { try { if (!JSON.parse(localStorage.getItem(k)).submitted) return true; } catch(e){} } } return false; };
+function statusUjian(u){ const t = TIK[u.id], now = Date.now();
+  if (t && now >= t.o && now < t.c) return {k:'buka', txt:'dibuka · masuk sampai '+jam(t.c)+' →'};
+  if (adaSimpanan(u.id)) return {k:'buka', txt:'lanjutkan ujian →'};
+  if (t && now < t.o) return {k:'tutup', txt:'dibuka pukul '+jam(t.o)};
+  if (t) return {k:'tutup', txt:'waktu masuk sudah ditutup'};
+  return {k:'tutup', txt:'belum dibuka'}; }
+function drawHome(){
+  $('#exlist').innerHTML = C.ujian.map((u,i) => { const st = statusUjian(u); return `<button class="ex ${st.k}" data-ex="${u.id}" ${st.k!=='buka'?'disabled':''}>
+    <span class="n">0${i+1}</span><span><span class="j">${esc(u.judul)}</span><br><span class="muted" style="font-size:.88em">${esc(u.sub)}</span></span>
+    <span class="go">${st.k==='buka'?'<i class="dot"></i>'+st.txt:'<i class="dot idle"></i><span class="muted">'+st.txt+'</span>'}</span></button>`; }).join('');
+  $$('.ex.buka').forEach(b => b.onclick = async () => {
+    EX = C.ujian.find(u => u.id === b.dataset.ex);
+    try { BANK = await (await fetch('bank/'+EX.id+'.json', {cache:'no-cache'})).json(); }
+    catch(e){ toast('Soal gagal dimuat. Periksa internet lalu coba lagi.', true); return; }
+    $('#l-ex').textContent = $('#p-ex').textContent = EX.judul + ' · ' + BANK.judul;
+    $('#l-err').textContent=''; show('login'); $('#f-nama').focus();
+  });
+}
+async function initHome(){
+  const m = location.hash.match(/u=([\w\-.]+)/);
+  if (m) { const t = await verifyTicket(m[1]);
+    if (t) { localStorage.setItem('cbt:tiket:'+t.e, m[1]); toast('Link ujian diterima.'); } else toast('Link ujian tidak sah. Minta link baru ke pengajar.', true);
+    history.replaceState(null, '', location.pathname); }
+  for (const u of C.ujian) { const tok = localStorage.getItem('cbt:tiket:'+u.id); const t = tok && await verifyTicket(tok); if (t && t.e === u.id) TIK[u.id] = t; }
+  drawHome();
+}
+initHome(); addEventListener('hashchange', initHome); setInterval(() => { if (onScreen('home')) drawHome(); }, 15000);
+drawHome();
 
 // ---------- data diri ----------
 const norm = s => s.trim().replace(/\s+/g,' ');
 const skey = () => 'cbt:'+EX.id+':'+norm($('#f-nama').value).toLowerCase()+'|'+norm($('#f-kelas').value).toLowerCase();
-$('#f-token').onkeydown = e => { if (e.key==='Enter') $('#l-next').click(); };
+$('#f-kelas').onkeydown = e => { if (e.key==='Enter') $('#l-next').click(); };
 $('#l-next').onclick = () => {
-  const nama = norm($('#f-nama').value), kelas = norm($('#f-kelas').value), tok = $('#f-token').value.trim().toUpperCase();
+  const nama = norm($('#f-nama').value), kelas = norm($('#f-kelas').value), tk = TIK[EX.id], now = Date.now();
   if (nama.length < 3) return $('#l-err').textContent = 'Isi nama lengkap.';
   if (!kelas) return $('#l-err').textContent = 'Isi kelas.';
-  if (tok !== String(EX.token).toUpperCase()) return $('#l-err').textContent = 'Token salah. Tanyakan ke pengajar.';
   const saved = localStorage.getItem(skey());
   if (saved) { S = JSON.parse(saved); S.coret = S.coret||{}; S.warn = S.warn||{}; if (S.submitted) return finish(true); startExam(); toast('Melanjutkan ujian yang tersimpan.'); return; }
+  if (!tk || now < tk.o || now >= tk.c) return $('#l-err').textContent = 'Waktu masuk ujian ini sudah ditutup. Hubungi pengajar.';
   $('#p-durasi').textContent = BANK.durasi_menit;
   $('#p-bagian').innerHTML = '<table><tr><th>Bagian</th><th>Soal</th><th>Bentuk</th></tr>' + BANK.bagian.map(b =>
     `<tr><td><b>${esc(b.judul)}</b></td><td class="mono">${BANK.soal.filter(q=>q.sec===b.id).length}</td><td>${esc(b.info)}</td></tr>`).join('') + '</table>';
@@ -309,8 +336,8 @@ $('#p-mulai').onclick = () => {
   const order = []; const opsi = {};
   for (const b of BANK.bagian) order.push(...shuffle(BANK.soal.filter(q=>q.sec===b.id).map(q=>q.id), r));
   for (const q of BANK.soal) if (q.type==='pg') opsi[q.id] = shuffle(Object.keys(q.opsi), r);
-  S = { v:2, exam:EX.id, nama, kelas, mulai:Date.now(), durasi:BANK.durasi_menit*60000, order, opsi, jawab:{}, ragu:{}, coret:{}, warn:{}, idx:0, pelanggaran:0, log:[], submitted:false };
-  save(); startExam();
+  S = { v:3, exam:EX.id, buka:(TIK[EX.id]||{}).o||0, nama, kelas, mulai:Date.now(), durasi:BANK.durasi_menit*60000, order, opsi, jawab:{}, ragu:{}, coret:{}, warn:{}, idx:0, pelanggaran:0, log:[], submitted:false };
+  save(); startExam(); absen();
   try { document.documentElement.requestFullscreen?.().catch(()=>{}); } catch(e){}
 };
 let saveT;
@@ -428,10 +455,12 @@ $('#r-kembali').onclick = () => { show('ujian'); render(); };
 
 // ---------- kirim ----------
 function payload(){
-  return { v:1, exam:S.exam, nama:S.nama, kelas:S.kelas, mulai:new Date(S.mulai).toISOString(), selesai:new Date(S.selesaiAt||Date.now()).toISOString(),
+  return { v:1, exam:S.exam, buka:S.buka||0, nama:S.nama, kelas:S.kelas, mulai:new Date(S.mulai).toISOString(), selesai:new Date(S.selesaiAt||Date.now()).toISOString(),
     durasiDetik:Math.round(((S.selesaiAt||Date.now())-S.mulai)/1000), jawab:S.jawab, ragu:Object.keys(S.ragu), pelanggaran:S.pelanggaran, ua:navigator.userAgent.slice(0,120) };
 }
 const encode = o => 'CBT1.' + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+function absen(){ if (!C.submitUrl) return; try { fetch(C.submitUrl, { method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'},
+  body: JSON.stringify({ v:1, tipe:'absen', exam:S.exam, buka:S.buka||0, nama:S.nama, kelas:S.kelas, mulai:new Date(S.mulai).toISOString() }) }).catch(()=>{}); } catch(e){} }
 async function send(){
   if (!C.submitUrl) return false;
   try { await fetch(C.submitUrl, { method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(payload()) }); return true; }
