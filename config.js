@@ -33,6 +33,20 @@ window.CBT_CONFIG = {
   ]
 };
 
+// Geser kelas: guru bisa memindah jam sesi dari panel guru (tab Geser kelas). Jadwal baru disimpan di Firebase cbt/jadwal/<id> = {mulai: ms, ...}
+// dan menimpa 'mulai' di atas; tanggal di atas tetap dipakai sebagai jadwal awal. Salinan terakhir disimpan di perangkat supaya halaman langsung memakai jadwal baru.
+window.terapkanJadwal = ov => {
+  for (const j of window.CBT_CONFIG.jadwal) {
+    if (!j.mulaiAsli) j.mulaiAsli = j.mulai;
+    const g = ov && ov[j.id];
+    j.mulai = g && typeof g.mulai === 'number' ? new Date(g.mulai).toISOString() : j.mulaiAsli;
+    j.digeser = !!(g && typeof g.mulai === 'number' && Date.parse(j.mulai) !== Date.parse(j.mulaiAsli));
+    j.catatan = g && g.catatan || '';
+  }
+  try { localStorage.setItem('cbt:jadwal', JSON.stringify(ov || {})); } catch (e) {}
+};
+try { window.terapkanJadwal(JSON.parse(localStorage.getItem('cbt:jadwal') || '{}')); } catch (e) { window.terapkanJadwal({}); }
+
 // Janji yang terisi saat fb.js selesai memuat Firebase. Kalau gagal (misalnya offline), app tetap jalan tanpa sinkron.
 window.FBR = new Promise((res, rej) => { window.__fbResolve = res; window.__fbReject = rej; });
 window.FBR.catch(() => {});
