@@ -478,6 +478,8 @@ let TIK = {};
 // Jam server: HP siswa sering salah jam atau salah zona waktu, jadi semua pengecekan jadwal memakai selisih dari server Firebase.
 let OFFSET = 0; const sekarang = () => Date.now() + OFFSET;
 FBR.then(fb => fb.serverOffset(off => { OFFSET = off || 0; if (onScreen('home')) drawHome(); })).catch(() => {});
+// Jadwal sesi yang digeser guru (geser kelas) berlaku langsung tanpa memuat ulang halaman.
+FBR.then(fb => fb.on('cbt/jadwal', v => { terapkanJadwal(v || {}); if (onScreen('home')) drawHome(); }, () => {})).catch(() => {});
 const jam = ms => new Date(ms).toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit', timeZone:'Asia/Jakarta'}) + ' WIB';
 const adaSimpanan = id => { for (let i=0;i<localStorage.length;i++) { const k=localStorage.key(i); if (k.startsWith('cbt:'+id+':')) { try { if (!JSON.parse(localStorage.getItem(k)).submitted) return true; } catch(e){} } } return false; };
 function statusUjian(u){ const t = TIK[u.id], now = sekarang();
@@ -526,7 +528,7 @@ let ABSEN_SAYA = {};
 function drawAbsen(){
   const j = sesiAktif(); $('#absen-sec').classList.toggle('hidden', !j); if (!j) return;
   const no = +j.id.slice(1), t = Date.parse(j.mulai), sudah = ABSEN_SAYA[j.id] || (()=>{ try { return JSON.parse(localStorage.getItem('cbt:hadir:'+j.id)); } catch(e){ return null; } })();
-  $('#ab-note').textContent = 'Sesi ' + no + ' · ' + j.judul + ' · ' + jam(t);
+  $('#ab-note').textContent = 'Sesi ' + no + ' · ' + j.judul + ' · ' + tglSesi(t) + (j.digeser ? ' (digeser)' : '');
   if (sudah) { $('#ab-card').innerHTML = `<p style="margin:0"><b>Hadir tercatat.</b> ${esc(sudah.nama)} · ${esc(sudah.kelas)} · pukul ${jam(sudah.waktu)}.</p>`; return; }
   if ($('#ab-card').dataset.sesi === j.id) return;
   $('#ab-card').dataset.sesi = j.id;
@@ -563,7 +565,7 @@ function drawMateri(){
   let nBuka = 0;
   $('#mtlist').innerHTML = J.map((j,i) => { const t = Date.parse(j.mulai), open = now >= t || GURU(), nn = String(i+1).padStart(2,'0'); let bawah, cap = '';
     if (open) { nBuka++; bawah = `<span>${tglHari(t)}</span><span>${now >= t ? 'buka →' : 'pratinjau →'}</span>`; }
-    else { if (!nextShown) cap = '<span class="stamp">berikutnya</span>'; bawah = `<span>terbuka ${tglSesi(t)}</span>`; nextShown = true; }
+    else { if (!nextShown) cap = '<span class="stamp">berikutnya</span>'; bawah = `<span>${j.digeser ? 'digeser · ' : ''}terbuka ${tglSesi(t)}</span>`; nextShown = true; }
     return `<button class="bab c${i%5} ${open?'buka':''}" data-m="${j.id}" data-i="${i}" ${open?'':'disabled'}><span class="bn"><span>Bab</span><b>${nn}</b></span>${cap}<span class="bj">${esc(j.judul)}</span><span class="bt">${bawah}</span></button>`; }).join('');
   $('#tb-buka').textContent = nBuka + ' dari ' + J.length + ' terbuka';
   $$('#mtlist .bab.buka').forEach(b => b.onclick = () => openMateri(C.jadwal.find(j => j.id === b.dataset.m), +b.dataset.i));

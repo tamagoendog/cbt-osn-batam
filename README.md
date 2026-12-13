@@ -23,7 +23,12 @@ Link ditandatangani (ECDSA P-256) dengan kunci privat yang hanya terbuka dengan 
 Setiap pembukaan punya daftar hadir sendiri di tab **Absensi ujian**: nama, kelas, waktu masuk, selisih dari waktu dibuka, waktu selesai, durasi, status, dan jumlah pindah tab. Waktu masuk dicatat saat siswa menekan Mulai. Daftar diperbarui langsung dari server, termasuk siswa yang masuk tetapi belum mengirim.
 
 ## Materi dan jadwal
-Halaman siswa memuat materi 10 sesi (slide per halaman, bisa diunduh sebagai PDF). Tiap materi terbuka otomatis mulai jam `mulai` di `config.js` → `jadwal`; ubah tanggal atau jam di sana. Setelah masuk ke panel guru, semua materi bisa dipratinjau di perangkat itu.
+Halaman siswa memuat materi 10 sesi (slide per halaman, bisa diunduh sebagai PDF). Tiap materi terbuka otomatis mulai jam `mulai` di `config.js` → `jadwal`; ubah tanggal atau jam di sana.
+
+## Geser kelas dan absensi sesi
+Jam sesi bisa dipindah dari panel guru, tab **Geser kelas**, tanpa mengubah file: pilih tanggal dan jam baru (WIB) lalu tekan **Geser**. Centang *geser juga semua sesi sesudahnya* untuk memundurkan atau memajukan sisa jadwal dengan selisih yang sama, dan isi catatan bila perlu. **Kembalikan** memakai lagi jadwal awal dari `config.js`. Jadwal baru tersimpan di Firebase `cbt/jadwal` dan langsung berlaku di halaman siswa: materi terbuka di jam baru, dan absensi sesi terbuka 30 menit sebelum sampai 30 menit sesudah sesi (2 jam) di jam baru.
+
+Siswa mengisi absensi sendiri di beranda selama jendela itu. Tab **Absensi sesi** di panel guru menampilkan daftar hadir tiap sesi, tambah manual, hapus, CSV per sesi, dan rekap semua sesi. Setelah masuk ke panel guru, semua materi bisa dipratinjau di perangkat itu.
 
 File di `materi/` terenkripsi supaya tidak bisa dibuka langsung dari repo, tetapi kuncinya ikut dimuat halaman dan pengecekan jadwal memakai jam perangkat. Ini penghalang untuk akses biasa, bukan pengaman: siswa yang paham teknis tetap bisa membuka lebih awal. Untuk membuat ulang file materi: `node tools/materi.mjs FOLDER` (lihat komentar di file itu).
 
