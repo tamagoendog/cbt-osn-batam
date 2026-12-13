@@ -35,6 +35,16 @@
           }
         }
       },
+      "jadwal": {
+        ".read": true,
+        "$sesi": {
+          ".write": "auth != null && (auth.uid === 'gxdsyaORucX5w8V8rBVQPqvvqva2' || root.child('cbt').child('guru').child(auth.uid).exists())",
+          ".validate": "newData.hasChildren(['mulai']) && newData.child('mulai').isNumber()",
+          "catatan": {
+            ".validate": "newData.isString() && newData.val().length <= 120"
+          }
+        }
+      },
       "hadir": {
         ".read": "auth != null && (auth.uid === 'gxdsyaORucX5w8V8rBVQPqvvqva2' || root.child('cbt').child('guru').child(auth.uid).exists())",
         "$sesi": {
