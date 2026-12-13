@@ -42,6 +42,15 @@ Aturan keamanan ada di `database.rules.json` (salinan dari yang terpasang di Fir
 
 Akun pengajar: pemilik (uid di aturan) ditambah setiap uid yang terdaftar di `cbt/guru` di database. Untuk menambah guru: buat akunnya di Firebase console → Authentication → Add user, lalu tambahkan `cbt/guru/<uid>` (hanya pemilik yang bisa menulis daftar ini). Untuk mencabut akses, hapus entri itu.
 
+## Pembahasan setelah sesi selesai
+Setelah ujian selesai, pengajar menandai sesinya selesai dari panel guru → tab **Pembahasan** → **Tandai selesai & terbitkan**. Sejak itu kartu ujian di halaman siswa berubah dari CBT menjadi **pembahasan per butir**: soal, kunci, jawaban siswa (bila tersimpan di perangkatnya) beserta skornya, dan penjelasan. Untuk B/S, tiap pernyataan punya alasannya sendiri. Link langsung: `index.html#p=pretest` (ada tombol salin dan WhatsApp).
+
+- Kunci yang diterbitkan selalu kunci resmi dari `bank/<ujian>.kunci.json`, ditulis ke `cbt/bahas/<ujian>` di Firebase. Teks pembahasan diedit di tab itu dan drafnya disimpan di `cbt/rahasia/bahasDraf/<ujian>` (hanya pengajar).
+- Draf awal pre-test ada di `bank/pretest.bahas.json`. Kalau kunci di draf berbeda dengan kunci resmi, panel menandai butir itu agar teksnya dicek.
+- Jangan simpan draf mid-test atau post-test di repo sebelum ujiannya, karena isinya membuka kunci. Pakai **Impor draf** di panel, atau ketik langsung di sana.
+- **Tarik kembali** menghapus pembahasan dari server, dan kartu ujian kembali seperti semula.
+- Panel memperingatkan bila masih ada link ujian aktif atau siswa yang sedang mengerjakan saat menerbitkan.
+
 ## Penilaian
 Bobotnya K 1, P 2, N 4. Soal B/S dinilai bertingkat: 4 benar dapat skor penuh, 3 benar dapat setengahnya, 2 benar atau kurang dapat 0. Pre-test dan post-test paralel: 10 topik × 3 tingkat, tiap topik maksimal 7, total 70. Mid-test hanya Bioselmol: 5 topik × 2 soal per tingkat, tiap topik maksimal 14, total 70. Tab **Kemajuan pre → post** di panel guru membandingkan skor per topik untuk siswa yang ikut keduanya (dicocokkan lewat nama dan kelas).
 

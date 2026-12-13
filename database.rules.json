@@ -15,6 +15,12 @@
           }
         }
       },
+      "bahas": {
+        ".read": "auth != null",
+        "$exam": {
+          ".write": "auth != null && (auth.uid === 'gxdsyaORucX5w8V8rBVQPqvvqva2' || root.child('cbt').child('guru').child(auth.uid).exists())"
+        }
+      },
       "rahasia": {
         ".read": "auth != null && (auth.uid === 'gxdsyaORucX5w8V8rBVQPqvvqva2' || root.child('cbt').child('guru').child(auth.uid).exists())",
         ".write": "auth != null && (auth.uid === 'gxdsyaORucX5w8V8rBVQPqvvqva2' || root.child('cbt').child('guru').child(auth.uid).exists())"

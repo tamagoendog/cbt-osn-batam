@@ -1,0 +1,186 @@
+{
+ "exam": "pretest",
+ "catatan": "Draf pembahasan pre-test. Kunci di file ini dipakai hanya untuk mengecek kecocokan dengan kunci resmi; yang diterbitkan ke siswa adalah kunci resmi.",
+ "butir": {
+  "A1": {
+   "kunci": "B",
+   "bahas": "Ikatan peptida terbentuk lewat reaksi kondensasi antara gugus karboksil satu asam amino dan gugus amino asam amino berikutnya (melepas H₂O). Glikosidik menghubungkan monosakarida, fosfodiester menghubungkan nukleotida, sedangkan ikatan hidrogen bukan ikatan kovalen penyusun rantai polipeptida (ia menstabilkan struktur sekunder)."
+  },
+  "A2": {
+   "kunci": "A",
+   "bahas": "Protein sekretori membawa peptida sinyal yang dikenali SRP, sehingga ribosomnya ditambatkan ke RE kasar dan polipeptida masuk ke lumen RE secara kotranslasi, lalu diteruskan ke Golgi dan vesikel sekresi. RE halus tidak berribosom (sintesis lipid, detoksifikasi); lisosom dan peroksisom bukan tempat sintesis protein."
+  },
+  "A3": {
+   "kunci": "D",
+   "bahas": "Glikolisis (glukosa → 2 piruvat, hasil bersih 2 ATP dan 2 NADH) berlangsung di sitosol dan tidak memerlukan O₂. Matriks mitokondria adalah tempat dekarboksilasi oksidatif piruvat dan siklus Krebs; membran dalam tempat rantai transpor elektron; stroma kloroplas tempat siklus Calvin."
+  },
+  "A4": {
+   "kunci": "C",
+   "bahas": "DNA ligase membentuk ikatan fosfodiester yang menutup celah (nick) antarfragmen Okazaki setelah primer RNA diganti DNA oleh DNA polimerase I. Helikase membuka heliks, primase membuat primer RNA, topoisomerase meredakan tegangan superkoil di depan garpu replikasi."
+  },
+  "A5": {
+   "kunci": "D",
+   "bahas": "Replikasi DNA terjadi pada fase S (sintesis) dalam interfase, sehingga kandungan DNA naik dari 2C menjadi 4C. G1 dan G2 adalah fase tumbuh dan persiapan, sedangkan fase M adalah pembelahan inti dan sitokinesis."
+  },
+  "A6": {
+   "kunci": "A",
+   "bahas": "Pindah silang terjadi saat kromosom homolog berpasangan (sinapsis) membentuk bivalen pada profase I meiosis, tepatnya subtahap pakiten; kiasma yang terlihat di diploten adalah jejaknya. Pada metafase I bivalen hanya berjajar, pada anafase II kromatid saudara berpisah, dan mitosis tidak membentuk bivalen."
+  },
+  "A7": {
+   "kunci": "C",
+   "bahas": "Laki-laki XY hanya memiliki satu kromosom X (hemizigot) dan tidak ada alel pasangannya di Y, sehingga satu alel resesif terpaut-X langsung terekspresi. Perempuan perlu dua alel resesif. Pilihan D keliru: anak laki-laki justru selalu menerima kromosom X dari ibunya."
+  },
+  "A8": {
+   "kunci": "B",
+   "bahas": "Pada keseimbangan Hardy–Weinberg, (p + q)² = p² + 2pq + q² = 1. p² adalah frekuensi homozigot dominan, q² homozigot resesif, dan 2pq heterozigot. p + q = 1 adalah jumlah frekuensi alel, bukan genotipe."
+  },
+  "A9": {
+   "kunci": "C",
+   "bahas": "Isolasi pascazigot bekerja setelah zigot hibrid terbentuk: hibrid tidak viabel, hibrid steril (misalnya bagal), atau hibrid generasi berikutnya merosot. Isolasi musim, mekanik, dan perilaku mencegah perkawinan atau pembuahan, jadi termasuk prazigot."
+  },
+  "A10": {
+   "kunci": "A",
+   "bahas": "Kelompok monofiletik (klad) mencakup satu leluhur bersama beserta seluruh keturunannya. Leluhur dengan sebagian keturunan saja adalah parafiletik, sedangkan kelompok yang disatukan oleh kemiripan tanpa leluhur bersama terdekat adalah polifiletik."
+  },
+  "B1": {
+   "kunci": "C",
+   "bahas": "Pakai persamaan Michaelis–Menten: v = Vmax·[S]/(Km + [S]) = 100 × 6/(2 + 6) = 75 µmol/menit. Cek cepat: saat [S] = Km, v = ½Vmax; [S] = 3Km memberi ¾Vmax."
+  },
+  "B2": {
+   "kunci": "B",
+   "bahas": "Air bergerak dari potensial air lebih tinggi (kurang negatif) ke lebih rendah (lebih negatif). Larutan −0,3 MPa lebih tinggi daripada sel −0,6 MPa, jadi air masuk ke sel dan sel makin turgid. Plasmolisis terjadi bila larutan luar lebih negatif daripada sel."
+  },
+  "B3": {
+   "kunci": "D",
+   "bahas": "Kompleks IV (sitokrom c oksidase) menyerahkan elektron ke O₂. Bila dihambat sianida, elektron menumpuk, seluruh rantai berhenti, konsumsi O₂ justru turun, pemompaan proton berhenti, dan ATP sintase kehilangan gradien. Glikolisis tetap berjalan (bahkan meningkat, menghasilkan laktat), dan siklus Krebs melambat karena NAD⁺ tidak teregenerasi."
+  },
+  "B4": {
+   "kunci": "A",
+   "bahas": "mRNA disintesis antiparalel dan komplementer terhadap untai cetakan, dengan U menggantikan T. Cetakan 3′-TAC GGA TTC-5′ menghasilkan 5′-AUG CCU AAG-3′. Pilihan B adalah cetakan yang hanya diganti T→U, C dibaca terbalik, dan D masih berisi T (itu untai DNA pengode)."
+  },
+  "B5": {
+   "kunci": "C",
+   "bahas": "Tiap siklus menggandakan jumlah molekul: N = N₀ × 2ⁿ = 3 × 2¹⁰ = 3 × 1.024 = 3.072. Pilihan B lupa mengalikan jumlah cetakan awal, D menghitung 11 siklus."
+  },
+  "B6": {
+   "kunci": "B",
+   "bahas": "Karena kedua gen bebas, peluangnya dikalikan: P(A_) dari Aa × Aa = 3/4, P(bb) dari Bb × Bb = 1/4. Jadi P(A_bb) = 3/4 × 1/4 = 3/16, sesuai salah satu kelas pada rasio 9:3:3:1."
+  },
+  "B7": {
+   "kunci": "D",
+   "bahas": "Pada uji silang, keturunan rekombinan adalah kelas yang jumlahnya kecil: Ab 90 + aB 90 = 180 dari total 1.000. Frekuensi rekombinasi 18%, jadi jarak A–B = 18 cM. Pilihan A hanya memakai satu kelas rekombinan."
+  },
+  "B8": {
+   "kunci": "A",
+   "bahas": "q² = 1/400 = 0,0025, sehingga q = 0,05 dan p = 0,95. Frekuensi pembawa 2pq = 2 × 0,95 × 0,05 = 0,095 (sekitar 1 dari 10 orang). Pilihan D memakai pendekatan 2q tanpa faktor p, pilihan C adalah q."
+  },
+  "B9": {
+   "kunci": "D",
+   "bahas": "Bila kedua ekstrem bernasib lebih buruk dan nilai tengah diuntungkan, seleksinya menstabilkan: rata-rata tetap dan variasi menyempit. Direksional menggeser rata-rata ke satu arah; disruptif justru menguntungkan kedua ekstrem."
+  },
+  "B10": {
+   "kunci": "B",
+   "bahas": "Setelah berpisah, kedua garis keturunan sama-sama mengakumulasi substitusi, jadi perbedaan bertambah 2 × 1% = 2% per juta tahun. Waktu pisah = 12% ÷ 2% per juta tahun = 6 juta tahun. Jebakannya: lupa bahwa ada dua cabang (jawaban 12 juta tahun)."
+  },
+  "C1": {
+   "kunci": "BSBB",
+   "bahas": "Kompetitif: Km naik, Vmax tetap. Nonkompetitif murni: Vmax turun, Km tetap.",
+   "per": [
+    "Benar. Inhibitor kompetitif bersaing di sisi aktif; pada [S] sangat tinggi substrat mengalahkan inhibitor sehingga Vmax tetap tercapai.",
+    "Salah. Km semu justru naik, karena diperlukan [S] lebih tinggi untuk mencapai ½Vmax.",
+    "Benar. Titik potong sumbu-y = 1/Vmax. Vmax turun, maka 1/Vmax naik.",
+    "Benar. Inhibitor nonkompetitif murni mengurangi jumlah enzim yang aktif; menambah substrat tidak memulihkannya."
+   ]
+  },
+  "C2": {
+   "kunci": "SBBS",
+   "bahas": "Bedakan transpor aktif primer (memakai ATP langsung), aktif sekunder (memakai gradien ion), dan difusi terfasilitasi (pasif, lewat protein).",
+   "per": [
+    "Salah. Arahnya terbalik: 3 Na⁺ dipompa keluar dan 2 K⁺ masuk per ATP.",
+    "Benar. SGLT memakai gradien Na⁺ yang dibangun pompa Na⁺/K⁺ untuk membawa glukosa melawan gradiennya, jadi aktif sekunder.",
+    "Benar. Jumlah protein pembawa terbatas, sehingga laju transpor mendatar pada konsentrasi tinggi (kinetika jenuh).",
+    "Salah. Air juga berdifusi langsung lewat lapisan ganda lipid, walaupun lebih lambat. Akuaporin hanya mempercepatnya."
+   ]
+  },
+  "C3": {
+   "kunci": "BBSB",
+   "bahas": "C4 memisahkan fiksasi CO₂ secara ruang (mesofil vs seludang berkas), CAM secara waktu (malam vs siang).",
+   "per": [
+    "Benar. PEP karboksilase di mesofil mengikat HCO₃⁻ menjadi oksaloasetat (C4), lalu dikirim ke sel seludang berkas.",
+    "Benar. Rubisco juga bersifat oksigenase; pada O₂ tinggi ia mengikat O₂ dan memicu fotorespirasi.",
+    "Salah. CAM memisahkan keduanya secara temporal di sel yang sama: CO₂ difiksasi malam hari, siklus Calvin berjalan siang hari.",
+    "Benar. Fotolisis air di kompleks pemecah air PSII mengganti elektron P680⁺ dan menghasilkan O₂."
+   ]
+  },
+  "C4": {
+   "kunci": "SBSB",
+   "bahas": "Operon lac butuh dua sinyal: tidak ada represor di operator (ada laktosa) dan CAP–cAMP aktif (glukosa rendah).",
+   "per": [
+    "Salah. Glukosa tinggi menurunkan cAMP sehingga CAP tidak aktif (represi katabolit); transkripsi hanya rendah.",
+    "Benar. Operator Oᶜ tidak dapat diikat represor, sehingga gen struktural terekspresi terus (konstitutif) pada cis.",
+    "Salah. Alolaktosa mengubah bentuk represor sehingga ia lepas dari operator. Represor bebaslah yang menempel.",
+    "Benar. lacI⁺ menghasilkan represor yang berdifusi dan bekerja secara trans pada kedua salinan operator, jadi sel tetap terinduksi (lacI⁺ dominan terhadap lacI⁻)."
+   ]
+  },
+  "C5": {
+   "kunci": "SBBB",
+   "bahas": "Siklin yang naik-turun, CDK yang kadarnya tetap; titik periksa menahan transisi sampai syaratnya terpenuhi.",
+   "per": [
+    "Salah. Terbalik: kadar siklin naik turun (disintesis lalu didegradasi), sedangkan kadar CDK relatif tetap; aktivitas CDK bergantung pada siklin.",
+    "Benar. p53 yang distabilkan setelah kerusakan DNA mengaktifkan transkripsi p21, penghambat CDK, sehingga sel tertahan di G1.",
+    "Benar. APC/C menandai siklin B dengan ubikuitin untuk dihancurkan proteasom; tanpa itu sel tidak keluar dari mitosis.",
+    "Benar. Kinetokor yang belum melekat menghasilkan sinyal yang menghambat APC/C–Cdc20, sehingga anafase tertunda."
+   ]
+  },
+  "C6": {
+   "kunci": "BSBS",
+   "bahas": "Hitung kromosom dari jumlah sentromer dan DNA dari jumlah kromatid. Sel 2n = 8 di G1 berisi DNA 2C.",
+   "per": [
+    "Benar. 8 kromosom = 4 pasang homolog, sehingga ada 4 bivalen pada metafase I.",
+    "Salah. Setelah meiosis I, n = 4 tetapi tiap kromosom masih terdiri atas dua kromatid, jadi DNA-nya 2C. Kandungan 1C baru tercapai setelah meiosis II.",
+    "Benar. Saat anafase II sentromer membelah, sehingga sel yang berisi n = 4 sementara memiliki 8 kromosom (masing-masing satu kromatid).",
+    "Salah. Nondisjungsi meiosis II di satu sel anak hanya memengaruhi dua gamet dari sel itu (n+1 dan n−1); dua gamet dari sel anak lainnya normal. Keempat gamet abnormal terjadi pada nondisjungsi meiosis I."
+   ]
+  },
+  "C7": {
+   "kunci": "SBBB",
+   "bahas": "Pola kunci: dominan tidak melompati generasi; ayah mewariskan X ke semua anak perempuan dan Y ke semua anak laki-laki; mitokondria dari ibu.",
+   "per": [
+    "Salah. Pada autosomal dominan dengan penetrasi penuh, anak yang terkena selalu punya setidaknya satu orang tua yang terkena (kecuali mutasi baru).",
+    "Benar. Ayah memberikan satu-satunya kromosom X-nya ke semua anak perempuan, sehingga semuanya terkena.",
+    "Benar. Anak laki-laki menerima Y dari ayah, jadi tidak mendapat X ayah yang membawa sifat itu.",
+    "Benar. Mitokondria zigot berasal dari sel telur; mitokondria sperma tidak diwariskan."
+   ]
+  },
+  "C8": {
+   "kunci": "BSSB",
+   "bahas": "Bedakan gaya yang mengubah frekuensi alel (seleksi, hanyutan, aliran gen, mutasi) dari yang hanya mengubah frekuensi genotipe (perkawinan sekerabat).",
+   "per": [
+    "Benar. Galat pengambilan sampel alel antargenerasi makin besar bila jumlah individu sedikit.",
+    "Salah. Aliran gen mencampur alel antarpopulasi sehingga cenderung menyamakan frekuensinya.",
+    "Salah. Perkawinan sekerabat menaikkan homozigot dan menurunkan heterozigot, tetapi frekuensi alel tetap.",
+    "Benar. Bila q kecil, hampir semua alel resesif ada di heterozigot (2pq ≫ q²) yang tidak terpapar seleksi, sehingga penurunannya lambat."
+   ]
+  },
+  "C9": {
+   "kunci": "BBSS",
+   "bahas": "Ingat dasar konsep spesies biologis (isolasi reproduksi) dan pembeda homolog (asal sama) vs analog (fungsi sama, asal beda).",
+   "per": [
+    "Benar. Spesiasi alopatrik dimulai saat penghalang geografis memisahkan populasi, lalu keduanya menyimpang.",
+    "Benar. Poliploid (misalnya 4n) yang bersilang dengan induk 2n menghasilkan keturunan 3n yang steril, jadi isolasi reproduksi terbentuk seketika.",
+    "Salah. Konsep spesies biologis bertumpu pada kemampuan saling kawin, sehingga tidak dapat diterapkan pada organisme aseksual (juga fosil).",
+    "Salah. Struktur homolog berasal dari leluhur bersama dan menjadi bukti evolusi divergen. Evolusi konvergen menghasilkan struktur analog."
+   ]
+  },
+  "C10": {
+   "kunci": "BBSS",
+   "bahas": "Pohon filogenetik dibaca dari titik percabangan (leluhur bersama), bukan dari urutan ujung cabang.",
+   "per": [
+    "Benar. Reptil tradisional mencakup leluhur bersamanya tetapi tidak menyertakan burung yang merupakan keturunannya, jadi parafiletik.",
+    "Benar. Sinapomorfi adalah ciri turunan bersama yang menandai suatu klad, dasar metode kladistik.",
+    "Salah. Parsimoni memilih pohon dengan jumlah perubahan karakter paling sedikit.",
+    "Salah. Urutan ujung cabang bisa diputar di tiap simpul tanpa mengubah kekerabatan, dan tidak ada taksa yang lebih maju; semua taksa masa kini sama-sama hasil evolusi."
+   ]
+  }
+ }
+}
