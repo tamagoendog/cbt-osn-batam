@@ -18,9 +18,9 @@ window.CBT_CONFIG = {
     { id: 'midtest',  judul: 'Mid-test',  sub: 'Setelah Sesi 5 (Bioselmol)' },
     { id: 'posttest', judul: 'Post-test', sub: 'Setelah Sesi 10 (Genevo)' }
   ],
-  // Jadwal tatap muka (Sabtu 19.00–21.00 WIB). Materi tiap sesi terbuka untuk siswa mulai jam 'mulai'.
+  // Jadwal tatap muka (19.00–21.00 WIB). Absensi sesi terbuka 30 menit sebelum sampai 30 menit sesudah sesi. Materi tiap sesi terbuka untuk siswa mulai jam 'mulai'.
   jadwal: [
-    { id: 's01', mulai: '2026-12-12T19:00:00+07:00', judul: 'Kimia Kehidupan' },
+    { id: 's01', mulai: '2026-12-13T19:00:00+07:00', judul: 'Kimia Kehidupan' },  // digeser dari Sab 12 Des
     { id: 's02', mulai: '2026-12-19T19:00:00+07:00', judul: 'Arsitektur Sel' },
     { id: 's03', mulai: '2026-12-26T19:00:00+07:00', judul: 'Bioenergetika' },
     { id: 's04', mulai: '2027-01-02T19:00:00+07:00', judul: 'Alur Informasi Genetik' },
