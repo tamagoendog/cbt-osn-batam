@@ -45,6 +45,13 @@ textarea{width:100%;min-height:120px;border:1.5px solid var(--ink);border-radius
 .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .toolbar input{border:1.5px solid var(--ink);border-radius:var(--rh);padding:8px 12px;background:var(--surface);min-width:220px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60}
+.bq{margin-bottom:12px;padding:16px 18px}
+.bq .hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.bq textarea{font-family:var(--sans);font-size:.95em;min-height:70px}
+.bq .pr{display:grid;grid-template-columns:22px 1fr 40px;gap:4px 10px;align-items:start;margin-top:8px}
+.bq .pr textarea{grid-column:2/4;min-height:48px}
+.bq .kb{font-family:var(--mono);font-weight:700;color:var(--accent)}
+.beda{background:var(--red-soft);border:1.5px solid var(--red);border-radius:var(--rh);padding:8px 12px;margin:8px 0;font-size:.9em}
 .gfoot{margin-top:40px;padding-top:10px;border-top:1px solid var(--line2);color:var(--muted);font-style:italic;font-size:.95em;text-align:right}
 @media print{.noprint{display:none!important}html,body{background:#fff}.scroll{box-shadow:none}}
 </style>
@@ -80,7 +87,7 @@ textarea{width:100%;min-height:120px;border:1.5px solid var(--ink);border-radius
     </div>
   </div>
   <div class="tabs noprint" id="tabs"></div>
-  <div id="v-buka"></div><div id="v-pantau"></div><div id="v-absen"></div><div id="v-impor"></div><div id="v-ringkas"></div><div id="v-peta"></div><div id="v-butir"></div><div id="v-maju"></div><div id="v-siswa"></div>
+  <div id="v-buka"></div><div id="v-pantau"></div><div id="v-absen"></div><div id="v-impor"></div><div id="v-ringkas"></div><div id="v-peta"></div><div id="v-butir"></div><div id="v-maju"></div><div id="v-bahas"></div><div id="v-siswa"></div>
   <p class="gfoot noprint">dirancang <span class="sig">tamagoendogg</span></p>
 </section>
 
@@ -141,7 +148,7 @@ $('#g-buka').onclick = async () => {
     JARAK = L.filter(r => r.selesai).map(keData); LIVE = L.filter(r => !r.selesai);
     gabung(); $('#a-live').textContent = '● tersambung · ' + JARAK.length + ' selesai · ' + LIVE.length + ' mengerjakan';
     if (pertama) { pertama = false; if (DATA.length) VIEW = 'peta'; }
-    if (!['impor','buka','maju'].includes(VIEW)) draw();
+    if (!['impor','buka','maju','bahas'].includes(VIEW)) draw();
   }, () => { $('#a-live').textContent = '○ tidak bisa membaca server'; });
   FB.connected(on => { if (!on) $('#a-live').textContent = '○ terputus dari server'; });
 };
@@ -208,12 +215,12 @@ function tambah(list){
   draw();
 }
 // ---------- tampilan ----------
-const TABS = [['buka','Buka ujian'],['pantau','Pantau langsung'],['absen','Absensi ujian'],['impor','Impor jawaban'],['ringkas','Ringkasan kelas'],['peta','Peta siswa × topik'],['butir','Analisis butir'],['maju','Kemajuan pre → post'],['siswa','Detail siswa']];
+const TABS = [['buka','Buka ujian'],['pantau','Pantau langsung'],['absen','Absensi ujian'],['impor','Impor jawaban'],['ringkas','Ringkasan kelas'],['peta','Peta siswa × topik'],['butir','Analisis butir'],['maju','Kemajuan pre → post'],['bahas','Pembahasan'],['siswa','Detail siswa']];
 function draw(){
   $('#tabs').innerHTML = TABS.map(([k,v]) => `<button data-v="${k}" class="${VIEW===k?'on':''}">${v}${k==='siswa'&&SEL?': '+esc(SEL.nama):''}</button>`).join('');
   $('#tabs').querySelectorAll('button').forEach(b => b.onclick = () => { VIEW = b.dataset.v; draw(); });
   for (const [k] of TABS) $('#v-'+k).classList.toggle('hidden', VIEW !== k);
-  ({buka, pantau, absen, impor, ringkas, peta, butir, maju, siswa})[VIEW]();
+  ({buka, pantau, absen, impor, ringkas, peta, butir, maju, bahas, siswa})[VIEW]();
 }
 function buka(){
   const L = OPEN().sort((a,b) => b.o - a.o), now = Date.now(), base = location.href.replace(/guru\.html.*$/, '');
@@ -369,6 +376,81 @@ async function maju(){
     `<td>${r.a.total}</td><td>${r.b.total}</td><td><b>${d(r.b.total-r.a.total)}</b></td><td><span class="prof p${r.a.prof}">P${r.a.prof}</span> → <span class="prof p${r.b.prof}">P${r.b.prof}</span></td></tr>`;
   h += `<tr style="cursor:default"><td class="n"><b>Rata-rata kelas</b></td><td></td>` + T.map(t => { const v = avg(r => r.b.topik[t]-r.a.topik[t]); return `<td class="${cls(v)}"><b>${d(v)}</b></td>`; }).join('') + `<td>${avg(r=>r.a.total).toFixed(1)}</td><td>${avg(r=>r.b.total).toFixed(1)}</td><td><b>${d(avg(r=>r.b.total-r.a.total))}</b></td><td></td></tr>`;
   el.innerHTML = h + '</tbody></table></div>';
+}
+// ---------- pembahasan ----------
+// Menerbitkan = menandai sesi ujian ini selesai. Kunci resmi + teks pembahasan ditulis ke cbt/bahas/<ujian> (bisa dibaca siswa);
+// halaman siswa lalu menampilkan pembahasan per butir menggantikan CBT. Draf disimpan di cbt/rahasia/bahasDraf/<ujian> (hanya pengajar).
+let DRAF = null, DRAFEX = null, TERBIT = null, TERBITEX = null, KOTOR = false;
+async function muatDraf(){
+  if (DRAFEX === EXID && DRAF) return;
+  let d = null; try { d = await FB.get('cbt/rahasia/bahasDraf/'+EXID); } catch(e){}
+  let sumber = 'server';
+  if (!d) { sumber = 'repo'; try { const r = await fetch('bank/'+EXID+'.bahas.json', {cache:'no-cache'}); if (r.ok) d = (await r.json()).butir; } catch(e){} }
+  if (!d) sumber = 'kosong';
+  DRAF = d || {}; DRAFEX = EXID; DRAF.__sumber = sumber; KOTOR = false;
+}
+function isiTerbit(v){ TERBIT = v; TERBITEX = EXID; if (VIEW === 'bahas' && !KOTOR) bahas(); }
+async function bahas(){
+  const el = $('#v-bahas');
+  if (TERBITEX !== EXID) { TERBITEX = EXID; FB.on('cbt/bahas/'+EXID, isiTerbit, e => { el.innerHTML = '<div class="card">Tidak bisa membaca status pembahasan dari server. Pastikan aturan database terbaru (lihat <span class="mono">database.rules.json</span>) sudah dipasang di Firebase console.</div>'; }); }
+  if (DRAFEX !== EXID) { el.innerHTML = '<div class="card">Memuat draf…</div>'; await muatDraf(); }
+  const now = Date.now(), aktif = OPEN().filter(x => now < x.c), base = location.href.replace(/guru\.html.*$/, ''), link = base + '#p=' + EXID;
+  const beda = BANK.soal.filter(q => DRAF[q.id] && DRAF[q.id].kunci && DRAF[q.id].kunci !== KEY[q.id]);
+  const kosongB = BANK.soal.filter(q => !(DRAF[q.id] && (DRAF[q.id].bahas || (DRAF[q.id].per||[]).some(Boolean))));
+  const sumber = {server:'draf tersimpan di server', repo:'draf awal dari repo (belum pernah disimpan)', kosong:'belum ada draf'}[DRAF.__sumber];
+  let h = `<div class="card" style="margin-bottom:16px"><h2>Pembahasan ${esc(C.ujian.find(u=>u.id===EXID).judul)}</h2>
+    <p style="margin:0 0 10px">${TERBIT ? `<span class="pill">terbit</span> Sesi ditandai selesai sejak <b>${waktu(TERBIT.t)}</b>. Di halaman siswa, kartu ujian ini sekarang membuka pembahasan, bukan CBT.` : '<span class="pill tutup">belum terbit</span> Siswa masih melihat ujian ini sebagai CBT. Menerbitkan pembahasan menandai sesi ini selesai.'}</p>
+    <p class="muted" style="font-size:.88em;margin:0 0 12px">Sumber teks: ${sumber}. Yang diterbitkan adalah kunci resmi dari file kunci terenkripsi beserta teks di bawah. ${KOTOR ? '<b style="color:var(--red)">Ada perubahan yang belum disimpan.</b>' : ''}</p>
+    ${beda.length ? `<div class="beda"><b>${beda.length} butir</b> punya kunci draf yang berbeda dari kunci resmi: ${beda.map(q => `<a href="#bq-${q.id}">${q.id}</a>`).join(', ')}. Periksa teks pembahasannya, lalu tekan <i>Sudah dicek</i> di butir itu.</div>` : ''}
+    ${kosongB.length ? `<p class="muted" style="font-size:.88em;margin:0 0 10px">${kosongB.length} butir belum punya teks pembahasan (siswa tetap melihat kuncinya).</p>` : ''}
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn primary" id="bh-terbit">${TERBIT ? 'Perbarui yang terbit' : 'Tandai selesai & terbitkan'}</button>
+      <button class="btn ghost" id="bh-simpan">Simpan draf</button>
+      ${TERBIT ? '<button class="btn ghost" id="bh-tarik">Tarik kembali</button>' : ''}
+      ${TERBIT ? `<button class="btn ghost" id="bh-link">Salin link pembahasan</button><a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Pembahasan '+C.ujian.find(u=>u.id===EXID).judul+' OSN Biologi: '+link)}">Kirim ke WhatsApp</a>` : ''}
+      <span style="flex:1"></span>
+      <button class="btn ghost" id="bh-unduh">Unduh draf (JSON)</button>
+      <label class="btn ghost" style="cursor:pointer">Impor draf<input type="file" id="bh-impor" accept=".json,application/json" hidden></label>
+    </div></div>`;
+  for (const b of BANK.bagian) {
+    h += `<h2 style="margin:22px 0 10px">${esc(b.judul)}</h2>`;
+    for (const q of BANK.soal.filter(x => x.sec === b.id)) {
+      const d = DRAF[q.id] || {}, k = KEY[q.id], bd = d.kunci && d.kunci !== k;
+      h += `<div class="card bq" id="bq-${q.id}"><div class="hd"><b>${q.id}</b><span class="pill tutup">${q.topik}. ${esc(BANK.topik[q.topik])}</span><span class="pill tutup">${q.level}</span><span style="flex:1"></span>Kunci resmi <span class="kb">${esc(k)}</span></div>
+        <div style="font-size:.95em">${q.type==='pg' ? esc(q.stem) + '<br>' + Object.entries(q.opsi).map(([o,t]) => `<span class="${o===k?'kb':''}">${o}.</span> ${esc(t)}`).join(' &nbsp; ') : '<b>'+esc(q.stem)+'</b>'}</div>
+        ${bd ? `<div class="beda">Draf ditulis untuk kunci <b class="mono">${esc(d.kunci)}</b>, kunci resmi <b class="mono">${esc(k)}</b>. <button class="btn ghost" data-cek="${q.id}" style="padding:2px 10px;margin-left:6px">Sudah dicek</button></div>` : ''}
+        ${q.type==='bs' ? q.pernyataan.map((p,i) => `<div class="pr"><span class="mono">${'abcd'[i]}</span><span>${esc(p)}</span><span class="kb" style="text-align:right">${k[i]}</span><textarea data-q="${q.id}" data-i="${i}" placeholder="Alasan pernyataan ${'abcd'[i]}">${esc((d.per||[])[i]||'')}</textarea></div>`).join('') : ''}
+        <textarea data-q="${q.id}" placeholder="${q.type==='bs' ? 'Ringkasan konsep (opsional)' : 'Pembahasan'}" style="margin-top:8px">${esc(d.bahas||'')}</textarea></div>`;
+    }
+  }
+  el.innerHTML = h;
+  el.querySelectorAll('textarea[data-q]').forEach(t => t.oninput = () => { const id = t.dataset.q, d = DRAF[id] = DRAF[id] || {};
+    if (t.dataset.i !== undefined) { d.per = d.per || ['','','','']; d.per[+t.dataset.i] = t.value; } else d.bahas = t.value;
+    if (!KOTOR) { KOTOR = true; toast('Jangan lupa Simpan draf atau Terbitkan.'); } });
+  el.querySelectorAll('[data-cek]').forEach(b => b.onclick = () => { DRAF[b.dataset.cek].kunci = KEY[b.dataset.cek]; KOTOR = true; bahas(); });
+  const bersih = () => { const o = {}; for (const q of BANK.soal) { const d = DRAF[q.id]; if (!d) continue; o[q.id] = {kunci: d.kunci || KEY[q.id], bahas: (d.bahas||'').trim()}; if (q.type==='bs') o[q.id].per = [0,1,2,3].map(i => ((d.per||[])[i]||'').trim()); } return o; };
+  const simpan = async () => { await FB.set('cbt/rahasia/bahasDraf/'+EXID, bersih()); DRAF.__sumber = 'server'; KOTOR = false; };
+  $('#bh-simpan').onclick = async () => { try { await simpan(); toast('Draf tersimpan.'); bahas(); } catch(e) { toast('Gagal menyimpan: ' + e.message, true); } };
+  $('#bh-terbit').onclick = async () => {
+    const live = LIVE.length, warn = [];
+    if (aktif.length) warn.push(`${aktif.length} link ujian masih aktif. Siswa yang membuka beranda akan langsung melihat pembahasan, jadi tutup dulu linknya.`);
+    if (live) warn.push(`${live} siswa tercatat masih mengerjakan.`);
+    if (beda.length) warn.push(`${beda.length} butir kuncinya berbeda dengan draf (${beda.map(q=>q.id).join(', ')}).`);
+    if (!confirm((TERBIT ? 'Perbarui pembahasan yang sudah terbit?' : 'Tandai sesi ini selesai dan terbitkan kunci + pembahasan ke siswa?') + (warn.length ? '\n\nPerhatian:\n• ' + warn.join('\n• ') : ''))) return;
+    try { await simpan(); const o = bersih(), bh = {};
+      for (const q of BANK.soal) { const d = o[q.id] || {}; bh[q.id] = q.type === 'bs' ? {bahas: d.bahas || '', per: d.per || ['','','','']} : {bahas: d.bahas || ''}; }
+      const kunci = {}; for (const q of BANK.soal) kunci[q.id] = KEY[q.id];
+      await FB.set('cbt/bahas/'+EXID, {t: FB.ts, kunci, bahas: bh});
+      toast(TERBIT ? 'Pembahasan diperbarui.' : 'Sesi ditandai selesai. Pembahasan terbit untuk siswa.');
+    } catch(e) { toast(/PERMISSION|permission/.test(String(e.code||e.message)) ? 'Ditolak server: pasang aturan database terbaru (database.rules.json) di Firebase console.' : 'Gagal: ' + e.message, true); } };
+  if ($('#bh-tarik')) $('#bh-tarik').onclick = async () => { if (!confirm('Tarik pembahasan? Siswa tidak bisa melihatnya lagi, dan kartu ujian kembali seperti semula.')) return;
+    try { await FB.remove('cbt/bahas/'+EXID); toast('Pembahasan ditarik.'); } catch(e) { toast('Gagal: ' + e.message, true); } };
+  if ($('#bh-link')) $('#bh-link').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Link disalin.'); } catch(e){ prompt('Salin link ini:', link); } };
+  $('#bh-unduh').onclick = () => dl(JSON.stringify({exam: EXID, butir: bersih()}, null, 1), `${EXID}.bahas.json`, 'application/json');
+  $('#bh-impor').onchange = async e => { const f = e.target.files[0]; if (!f) return;
+    try { const j = JSON.parse(await f.text()); if (j.exam && j.exam !== EXID) throw new Error('file ini untuk ' + j.exam); const b = j.butir || j;
+      let n = 0; for (const q of BANK.soal) if (b[q.id]) { DRAF[q.id] = b[q.id]; n++; }
+      KOTOR = true; toast(n + ' butir diimpor. Tekan Simpan draf.'); bahas(); } catch(err) { toast('File tidak bisa dibaca: ' + err.message, true); } };
 }
 function siswa(){
   if (!SEL) { $('#v-siswa').innerHTML = '<div class="card">Pilih siswa dari tab <b>Peta</b>.</div>'; return; }
