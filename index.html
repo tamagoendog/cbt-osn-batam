@@ -284,10 +284,14 @@
       <p id="h-pengajar"></p>
     </div>
     <dl class="mast-tb" aria-label="Keterangan pelatihan">
-      <div><dt>Sekolah</dt><dd id="tb-sekolah"></dd></div><div><dt>Pertemuan</dt><dd>Sabtu, 19.00–21.00</dd></div>
+      <div><dt>Sekolah</dt><dd id="tb-sekolah"></dd></div><div><dt>Pertemuan</dt><dd>malam, 19.00–21.00</dd></div>
       <div><dt>Materi</dt><dd id="tb-bab"></dd></div><div><dt>Ujian</dt><dd>pre · mid · post</dd></div>
     </dl>
   </header>
+  <div class="sec hidden" id="absen-sec">
+    <div class="lh"><h2>Absensi</h2><span class="note" id="ab-note"></span></div>
+    <div class="card" id="ab-card"></div>
+  </div>
   <div class="sec">
     <div class="lh"><h2>Ujian</h2><span class="note">dibuka pengajar lewat link</span><span class="n" id="tb-ujian"></span></div>
     <div class="exrows" id="exlist"></div>
@@ -485,7 +489,7 @@ function statusUjian(u){ const t = TIK[u.id], now = sekarang();
   if (t) return {k:'tutup', txt:'waktu masuk sudah ditutup'};
   return {k:'tutup', txt:'belum dibuka'}; }
 function drawHome(){
-  drawMateri();
+  drawMateri(); drawAbsen();
   $('#exlist').innerHTML = C.ujian.map((u,i) => { const st = statusUjian(u); return `<button class="ex ${st.k}" data-ex="${u.id}" ${st.k==='tutup'?'disabled':''}>
     <span class="ex-top"><span class="n"><small>NO</small><b>${i+1}</b></span><span><span class="j">${esc(u.judul)}</span><span class="s">${esc(u.sub)}</span></span></span>
     <span class="go">${st.k!=='tutup'?'<i class="dot"></i>'+st.txt:'<i class="dot idle"></i>'+st.txt}</span></button>`; }).join('');
@@ -514,6 +518,38 @@ async function initHome(){
     if (j) { if (sekarang() >= Date.parse(j.mulai) || GURU()) openMateri(j); else toast('Bab ini terbuka ' + tglSesi(Date.parse(j.mulai)) + '.'); } }
 }
 
+
+// ---------- absensi sesi ----------
+const JENDELA_SEBELUM = 30*60000, JENDELA_SESUDAH = 150*60000;   // buka 30 menit sebelum, tutup 30 menit setelah sesi 2 jam selesai
+const sesiAktif = () => (C.jadwal || []).find(j => { const t = Date.parse(j.mulai), n = sekarang(); return n >= t - JENDELA_SEBELUM && n < t + JENDELA_SESUDAH; });
+let ABSEN_SAYA = {};
+function drawAbsen(){
+  const j = sesiAktif(); $('#absen-sec').classList.toggle('hidden', !j); if (!j) return;
+  const no = +j.id.slice(1), t = Date.parse(j.mulai), sudah = ABSEN_SAYA[j.id] || (()=>{ try { return JSON.parse(localStorage.getItem('cbt:hadir:'+j.id)); } catch(e){ return null; } })();
+  $('#ab-note').textContent = 'Sesi ' + no + ' · ' + j.judul + ' · ' + jam(t);
+  if (sudah) { $('#ab-card').innerHTML = `<p style="margin:0"><b>Hadir tercatat.</b> ${esc(sudah.nama)} · ${esc(sudah.kelas)} · pukul ${jam(sudah.waktu)}.</p>`; return; }
+  if ($('#ab-card').dataset.sesi === j.id) return;
+  $('#ab-card').dataset.sesi = j.id;
+  const simpan = (() => { try { return JSON.parse(localStorage.getItem('cbt:identitas') || '{}'); } catch(e){ return {}; } })();
+  $('#ab-card').innerHTML = `<p style="margin-top:0">Isi absensi untuk sesi malam ini. Tulis nama dan kelas sama persis seperti di ujian.</p>
+    <div class="ab-row" style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end">
+      <div class="field" style="flex:2;min-width:200px;margin:0"><label for="ab-nama">Nama lengkap</label><input id="ab-nama" maxlength="60" autocomplete="name" value="${esc(simpan.nama||'')}"></div>
+      <div class="field" style="flex:1;min-width:120px;margin:0"><label for="ab-kelas">Kelas</label><input id="ab-kelas" maxlength="30" placeholder="contoh: X C" value="${esc(simpan.kelas||'')}"></div>
+      <button class="btn primary" id="ab-kirim">Saya hadir</button></div><p class="err" id="ab-err" style="margin:8px 0 0"></p>`;
+  $('#ab-kirim').onclick = async () => {
+    const nama = norm($('#ab-nama').value), kelas = norm($('#ab-kelas').value);
+    if (nama.length < 3) return $('#ab-err').textContent = 'Isi nama lengkap.'; if (!kelas) return $('#ab-err').textContent = 'Isi kelas.';
+    const b = $('#ab-kirim'); b.disabled = true; b.textContent = 'Mengirim…'; $('#ab-err').textContent = '';
+    try {
+      const fb = await dalam(FBR, 8000), uid = await dalam(fb.anon(), 8000), p = 'cbt/hadir/' + j.id + '/' + uid;
+      const ada = await dalam(fb.get(p), 8000);
+      if (!ada) await dalam(fb.set(p, { nama, kelas, waktu: fb.ts, ua: navigator.userAgent.slice(0,120) }), 8000);
+      const rec = { nama: ada ? ada.nama : nama, kelas: ada ? ada.kelas : kelas, waktu: ada ? ada.waktu : sekarang() };
+      ABSEN_SAYA[j.id] = rec; localStorage.setItem('cbt:hadir:'+j.id, JSON.stringify(rec)); localStorage.setItem('cbt:identitas', JSON.stringify({nama, kelas}));
+      toast('Absensi tercatat.'); drawAbsen();
+    } catch(e) { b.disabled = false; b.textContent = 'Saya hadir'; $('#ab-err').textContent = 'Gagal mengirim. Periksa internet lalu coba lagi.'; }
+  };
+}
 
 // ---------- materi ----------
 const GURU = () => localStorage.getItem('cbt:guruMode') === '1';

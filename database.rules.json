@@ -40,6 +40,22 @@
             }
           }
         }
+      },
+      "hadir": {
+        ".read": "auth != null && (auth.uid === 'gxdsyaORucX5w8V8rBVQPqvvqva2' || root.child('cbt').child('guru').child(auth.uid).exists())",
+        "$sesi": {
+          "$k": {
+            ".read": "auth != null && auth.uid === $k",
+            ".write": "(auth != null && (auth.uid === 'gxdsyaORucX5w8V8rBVQPqvvqva2' || root.child('cbt').child('guru').child(auth.uid).exists())) || (auth != null && auth.uid === $k && !data.exists() && newData.exists())",
+            ".validate": "newData.hasChildren(['nama', 'kelas', 'waktu']) && newData.child('waktu').isNumber() && newData.child('waktu').val() <= now + 60000",
+            "nama": {
+              ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 60"
+            },
+            "kelas": {
+              ".validate": "newData.isString() && newData.val().length <= 30"
+            }
+          }
+        }
       }
     }
   }

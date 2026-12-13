@@ -87,7 +87,7 @@ textarea{width:100%;min-height:120px;border:1.5px solid var(--ink);border-radius
     </div>
   </div>
   <div class="tabs noprint" id="tabs"></div>
-  <div id="v-buka"></div><div id="v-pantau"></div><div id="v-absen"></div><div id="v-impor"></div><div id="v-ringkas"></div><div id="v-peta"></div><div id="v-butir"></div><div id="v-maju"></div><div id="v-bahas"></div><div id="v-siswa"></div>
+  <div id="v-hadir"></div><div id="v-buka"></div><div id="v-pantau"></div><div id="v-absen"></div><div id="v-impor"></div><div id="v-ringkas"></div><div id="v-peta"></div><div id="v-butir"></div><div id="v-maju"></div><div id="v-bahas"></div><div id="v-siswa"></div>
   <p class="gfoot noprint">dirancang <span class="sig">tamagoendogg</span></p>
 </section>
 
@@ -141,13 +141,13 @@ $('#g-buka').onclick = async () => {
   gabung();
   $('#masuk').classList.add('hidden'); $('#app').classList.remove('hidden');
   $('#a-judul').textContent = BANK.judul; $('#a-sub').textContent = C.ujian.find(u=>u.id===EXID).judul + ' · ' + C.sekolah;
-  VIEW = 'buka'; draw();
+  VIEW = 'hadir'; draw();
   FB.on('cbt/buka/'+EXID, v => { OPENS = Object.values(v || {}); if (VIEW === 'buka') { const ae = document.activeElement, mengetik = ae && ae.closest && ae.closest('#v-buka') && /INPUT|SELECT/.test(ae.tagName); if (!mengetik) buka(); } });
   let pertama = true;
   FB.on('cbt/sesi/'+EXID, v => { const L = Object.entries(v || {}).map(([uid, r]) => ({uid, ...r}));
     JARAK = L.filter(r => r.selesai).map(keData); LIVE = L.filter(r => !r.selesai);
     gabung(); $('#a-live').textContent = '● tersambung · ' + JARAK.length + ' selesai · ' + LIVE.length + ' mengerjakan';
-    if (pertama) { pertama = false; if (DATA.length) VIEW = 'peta'; }
+    if (pertama) { pertama = false; }
     if (!['impor','buka','maju','bahas'].includes(VIEW)) draw();
   }, () => { $('#a-live').textContent = '○ tidak bisa membaca server'; });
   FB.connected(on => { if (!on) $('#a-live').textContent = '○ terputus dari server'; });
@@ -215,12 +215,12 @@ function tambah(list){
   draw();
 }
 // ---------- tampilan ----------
-const TABS = [['buka','Buka ujian'],['pantau','Pantau langsung'],['absen','Absensi ujian'],['impor','Impor jawaban'],['ringkas','Ringkasan kelas'],['peta','Peta siswa × topik'],['butir','Analisis butir'],['maju','Kemajuan pre → post'],['bahas','Pembahasan'],['siswa','Detail siswa']];
+const TABS = [['hadir','Absensi sesi'],['buka','Buka ujian'],['pantau','Pantau langsung'],['absen','Absensi ujian'],['impor','Impor jawaban'],['ringkas','Ringkasan kelas'],['peta','Peta siswa × topik'],['butir','Analisis butir'],['maju','Kemajuan pre → post'],['bahas','Pembahasan'],['siswa','Detail siswa']];
 function draw(){
   $('#tabs').innerHTML = TABS.map(([k,v]) => `<button data-v="${k}" class="${VIEW===k?'on':''}">${v}${k==='siswa'&&SEL?': '+esc(SEL.nama):''}</button>`).join('');
   $('#tabs').querySelectorAll('button').forEach(b => b.onclick = () => { VIEW = b.dataset.v; draw(); });
   for (const [k] of TABS) $('#v-'+k).classList.toggle('hidden', VIEW !== k);
-  ({buka, pantau, absen, impor, ringkas, peta, butir, maju, bahas, siswa})[VIEW]();
+  ({hadir, buka, pantau, absen, impor, ringkas, peta, butir, maju, bahas, siswa})[VIEW]();
 }
 function buka(){
   const L = OPEN().sort((a,b) => b.o - a.o), now = Date.now(), base = location.href.replace(/guru\.html.*$/, '');
@@ -240,6 +240,40 @@ function buka(){
   $('#v-buka').querySelectorAll('[data-tutup]').forEach(b => b.onclick = async () => { const x = L[+b.dataset.tutup];
     if (!confirm('Tutup pintu masuk untuk link ini sekarang?')) return; try { await FB.update('cbt/buka/'+EXID+'/b'+x.o, {c: Date.now()}); toast('Link ditutup.'); } catch(e) { toast('Gagal: ' + e.message, true); } });
   $('#v-buka').querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { const v = L[+b.dataset.copy]; try { await navigator.clipboard.writeText(base + '#u=' + v.t); toast('Link disalin.'); } catch(e){ toast('Salin manual dari kotak link.', true); } });
+}
+// ---------- absensi sesi tatap muka ----------
+let HADIR = {}, HSESI = null, hadirOn = false;
+const wib = ms => ms ? new Date(ms).toLocaleString('id-ID', {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', timeZone:'Asia/Jakarta'}) : '–';
+function hadir(){
+  if (!hadirOn) { hadirOn = true; FB.on('cbt/hadir', v => { HADIR = v || {}; if (VIEW === 'hadir' && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#v-hadir') && /INPUT/.test(document.activeElement.tagName))) hadir(); }); }
+  const J = C.jadwal || [], now = Date.now();
+  if (!HSESI) { const lewat = J.filter(j => Date.parse(j.mulai) - 30*60000 <= now); HSESI = (lewat[lewat.length-1] || J[0]).id; }
+  const j = J.find(x => x.id === HSESI), t = Date.parse(j.mulai), L = Object.entries(HADIR[HSESI] || {}).map(([k, r]) => ({k, ...r})).sort((a,b) => (a.waktu||0) - (b.waktu||0));
+  const telat = r => { const m = Math.round(((r.waktu||0) - t) / 60000); return m <= 0 ? 'tepat waktu' : m + ' mnt'; };
+  let h = `<div class="toolbar noprint" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+    <select id="h-sesi" style="border:1px solid var(--line2);border-radius:8px;padding:8px 10px;background:var(--surface)">${J.map(x => `<option value="${x.id}" ${x.id===HSESI?'selected':''}>Sesi ${+x.id.slice(1)} · ${esc(x.judul)} · ${wib(Date.parse(x.mulai))}</option>`).join('')}</select>
+    <button class="btn ghost" id="h-csv">CSV sesi ini</button><button class="btn ghost" id="h-rekap">CSV rekap semua sesi</button></div>
+  <div class="stats"><div class="stat"><b>${L.length}</b><span>hadir</span></div><div class="stat"><b>${L.filter(r => (r.waktu||0) > t + 10*60000).length}</b><span>terlambat &gt;10 menit</span></div></div>
+  <p class="muted" style="font-size:.85em">Siswa mengisi sendiri di halaman siswa (muncul 30 menit sebelum sampai 30 menit sesudah sesi). Jam dicatat server.</p>`;
+  h += L.length ? `<div class="scroll"><table><thead><tr><th>#</th><th>Nama</th><th>Kelas</th><th>Jam absen</th><th>Terlambat</th><th>Cara</th><th class="noprint"></th></tr></thead><tbody>` + L.map((r,i) =>
+    `<tr><td class="mono">${i+1}</td><td><b>${esc(r.nama)}</b></td><td>${esc(r.kelas)}</td><td class="mono">${wib(r.waktu)}</td><td class="mono">${telat(r)}</td><td>${r.manual ? 'diisi guru' : 'mandiri'}</td><td class="noprint"><button class="btn ghost" data-hapus="${esc(r.k)}" style="padding:2px 10px">hapus</button></td></tr>`).join('') + '</tbody></table></div>'
+    : '<div class="card">Belum ada yang absen untuk sesi ini.</div>';
+  h += `<div class="card noprint" style="margin-top:14px"><h2>Tambah manual</h2><p class="muted" style="margin-top:0">Untuk siswa yang hadir tetapi tidak bisa mengisi sendiri.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><div class="field" style="flex:2;min-width:180px;margin:0"><label>Nama</label><input id="h-nama" maxlength="60"></div>
+    <div class="field" style="flex:1;min-width:100px;margin:0"><label>Kelas</label><input id="h-kelas" maxlength="30"></div><button class="btn primary" id="h-tambah">Tambah</button></div></div>`;
+  $('#v-hadir').innerHTML = h;
+  $('#h-sesi').onchange = e => { HSESI = e.target.value; hadir(); };
+  $('#h-tambah').onclick = async () => { const nama = $('#h-nama').value.trim().replace(/\s+/g,' '), kelas = $('#h-kelas').value.trim().replace(/\s+/g,' ');
+    if (nama.length < 3 || !kelas) return toast('Isi nama dan kelas.', true);
+    try { await FB.set('cbt/hadir/'+HSESI+'/m'+Date.now(), {nama, kelas, waktu: Date.now(), manual: true}); toast('Ditambahkan.'); } catch(e) { toast('Gagal: '+e.message, true); } };
+  $('#v-hadir').querySelectorAll('[data-hapus]').forEach(b => b.onclick = async () => { const r = L.find(x => x.k === b.dataset.hapus);
+    if (!confirm('Hapus absensi ' + r.nama + '? Tidak bisa dikembalikan.')) return; try { await FB.remove('cbt/hadir/'+HSESI+'/'+r.k); } catch(e) { toast('Gagal: '+e.message, true); } });
+  const q = s => '"' + String(s ?? '').replace(/"/g,'""') + '"', iso = ms => ms ? new Date(ms).toISOString() : '';
+  $('#h-csv').onclick = () => dl('\ufeff' + [['sesi','materi','nama','kelas','jam_absen','terlambat','cara'], ...L.map(r => [HSESI, j.judul, r.nama, r.kelas, iso(r.waktu), telat(r), r.manual ? 'guru' : 'mandiri'])].map(r => r.map(q).join(',')).join('\n'), `absensi_${HSESI}.csv`, 'text/csv');
+  $('#h-rekap').onclick = () => { const key = r => (r.nama+'|'+r.kelas).toLowerCase().replace(/\s+/g,' '), m = new Map();
+    for (const x of J) for (const r of Object.values(HADIR[x.id] || {})) { const k = key(r); if (!m.has(k)) m.set(k, {nama:r.nama, kelas:r.kelas, s:{}}); m.get(k).s[x.id] = 'H'; }
+    const rows = [...m.values()].sort((a,b) => a.nama.localeCompare(b.nama)).map(r => [r.nama, r.kelas, ...J.map(x => r.s[x.id] || ''), J.filter(x => r.s[x.id]).length]);
+    dl('\ufeff' + [['nama','kelas', ...J.map(x => 'sesi_'+(+x.id.slice(1))), 'jumlah_hadir'], ...rows].map(r => r.map(q).join(',')).join('\n'), 'rekap_absensi_sesi.csv', 'text/csv'); };
 }
 let pantauT;
 function pantau(){
